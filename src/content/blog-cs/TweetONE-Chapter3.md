@@ -25,7 +25,7 @@ Výsledek stál za to: po spuštění `Z_TILT_ADJUST` se podložka srovnala s od
 
 > **Bezpečnostní vsuvka z praxe:** Při úpravách uchycení 24V zdrojů a kabeláže jsme si znovu připomněli zlaté pravidlo *Safety First* – než sáhnete do elektroniky, vždy tiskárnu fyzicky odpojte ze zásuvky 230 V.
 
-[https://youtu.be/by8DNSldSbI?list=PLGjMRUQB2scA](https://youtu.be/by8DNSldSbI?list=PLGjMRUQB2scA)
+[https://youtu.be/by8DNSldSbI](https://youtu.be/by8DNSldSbI)
 
 ## Proč původní hotend nestačí a co dál?
 
