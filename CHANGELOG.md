@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keep the compact scroll bar text readable and less frequently truncated on mobile.
 - Keep mobile search suggestions below the sticky header, scrollable and dismissed when the page scrolls.
 
 ### Added

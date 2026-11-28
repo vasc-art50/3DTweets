@@ -156,7 +156,7 @@ const cloudflareBeaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN?.trim();
     const barDisplay = header?.querySelector<HTMLElement>('.aw-small-hero-display');
     if (barEyebrow && barSeparator && barDisplay && display) {
       barEyebrow.textContent = eyebrow ?? '';
-      barSeparator.textContent = eyebrow ? ' — ' : '';
+      barSeparator.textContent = eyebrow ? '—' : '';
       barDisplay.textContent = display;
     }
     if (header) headerObserver.observe(header);
