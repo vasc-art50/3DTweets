@@ -26,6 +26,8 @@ The result was worth it: `Z_TILT_ADJUST` aligned the bed to a deviation of **0.0
 
 > **A practical safety reminder:** When modifying the 24 V power supplies and wiring, we were reminded of the golden rule: physically disconnect the printer from the 230 V mains before working on its electronics.
 
+[https://youtu.be/by8DNSldSbI?list=PLGjMRUQB2scA](https://youtu.be/by8DNSldSbI?list=PLGjMRUQB2scA)
+
 ## Why the original hotend was not enough
 
 The first prints revealed a weakness in the old Ender 3 hotend: at higher CoreXY speeds, the nozzle repeatedly clogged. The original head had done its job as a test mule, but regular operation called for a light, modern direct-drive toolhead.

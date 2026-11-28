@@ -25,6 +25,8 @@ Výsledek stál za to: po spuštění `Z_TILT_ADJUST` se podložka srovnala s od
 
 > **Bezpečnostní vsuvka z praxe:** Při úpravách uchycení 24V zdrojů a kabeláže jsme si znovu připomněli zlaté pravidlo *Safety First* – než sáhnete do elektroniky, vždy tiskárnu fyzicky odpojte ze zásuvky 230 V.
 
+[https://youtu.be/by8DNSldSbI?list=PLGjMRUQB2scA](https://youtu.be/by8DNSldSbI?list=PLGjMRUQB2scA)
+
 ## Proč původní hotend nestačí a co dál?
 
 Hned při prvních tiscích se projevila slabina starého hotendu z Enderu 3 – při vyšších rychlostech CoreXY se opakovaně ucpávala tryska. Bylo jasné, že původní hlava splnila svou roli jako testovací mula, ale pro ostrý provoz potřebujeme lehký, moderní direct-drive toolhead.
