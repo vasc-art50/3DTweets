@@ -2,6 +2,7 @@
 title: "4. Přechod na BTT Manta M8P v2.0, CB1 a CANbus toolboard EBB36"
 description: "Náhrada dvou desek Creality jednou 8-driverovou deskou BIGTREETECH Manta M8P v2.0, instalace systému na modul CB1, flashování CanBoot na EBB36 a zapojení ventilátoru přes MOSFET."
 pubDate: 2026-09-21
+author: "Václav, Frank"
 category: TweetONE
 tags: ["TweetONE", "Manta M8P", "BTT CB1", "EBB36", "CANbus", "Sensorless Homing"]
 ---

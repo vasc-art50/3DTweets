@@ -2,6 +2,7 @@
 title: "4. Switching to the BTT Manta M8P v2.0, CB1, and EBB36 CANbus toolboard"
 description: "Replacing two Creality boards with an eight-driver BIGTREETECH Manta M8P v2.0, installing the CB1 system, flashing CanBoot on the EBB36, and switching a fan with a MOSFET."
 pubDate: 2026-09-21
+author: "Václav, Frank"
 category: TweetONE
 tags: ["TweetONE", "Manta M8P", "BTT CB1", "EBB36", "CANbus", "Sensorless Homing"]
 ---

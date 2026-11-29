@@ -4,6 +4,7 @@ description: "Shrnující zápis ze stavby tiskárny CoreXY ze dvou tiskáren En
   3: trojitá osa Z, lineární vedení a řízení přes CANbus."
 pubDate: 2026-10-20
 updatedDate: 2026-11-16
+author: Václav
 tags:
   - tweetone
   - corexy

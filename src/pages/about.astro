@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import CtaBand from '../components/CtaBand.astro';
 import PageHero from '../components/PageHero.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -84,19 +85,26 @@ import { team, values } from '../data/team';
         <p class="subtitle is-6">A compact workshop mindset with a strong focus on useful results.</p>
       </div>
 
-      <div class="columns">
+      <div class="columns is-multiline">
         {
           team.map((member) => (
             <div class="column is-3">
               <div class="box aw-card">
-                <div class="is-flex is-align-items-center mb-4">
-                  <p class="aw-value-number mb-2" aria-hidden="true">{member.initials}</p>
+                <div class="aw-team-header mb-4">
+                  {member.avatar ? (
+                    <Image src={member.avatar} width={72} height={72} loading="lazy" alt={`Portrait of ${member.name}`} class="aw-profile-avatar" />
+                  ) : (
+                    <p class="aw-value-number mb-2" aria-hidden="true">{member.initials}</p>
+                  )}
                   <div>
                     <h3 class="title is-5 mb-1">{member.name}</h3>
                     <p class="aw-form-note">{member.role}</p>
                   </div>
                 </div>
                 <p>{member.bio}</p>
+                {/* {member.profileUrl && member.profileLabel && (
+                  <p class="aw-team-footer"><a href={member.profileUrl}>{member.profileLabel}</a></p>
+                )} */}
               </div>
             </div>
           ))

@@ -4,6 +4,7 @@ description: A practical build diary on transforming two Ender 3 printers into a
   rigid CoreXY machine with Triple-Z, linear rails, and CANbus control.
 pubDate: 2026-10-20
 updatedDate: 2026-11-16
+author: Václav
 tags:
   - tweetone
   - corexy

@@ -5,10 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ModelDetailsBox from '../../components/blog/ModelDetailsBox.astro';
 import ModelGallery from '../../components/blog/ModelGallery.astro';
 import BlogPostNavigation from '../../components/blog/BlogPostNavigation.astro';
-import { formatDate } from '../../utils/date';
-import { readingTime } from '../../utils/reading-time';
-import { ui } from '../../i18n/ui';
-import { getBlogAuthor } from '../../utils/blog';
+import AuthorByline from '../../components/blog/AuthorByline.astro';
 
 interface Props {
   post: CollectionEntry<'blog'>;
@@ -24,8 +21,6 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content } = await render(post);
-const text = ui.en;
-
 ---
 
 <BaseLayout
@@ -38,17 +33,8 @@ const text = ui.en;
   <section class="section aw-section aw-blog-article-section">
     <div class="container">
       <article class="aw-prose">
-        <p class="aw-blog-meta mb-3">
-          <time datetime={post.data.pubDate.toISOString()}>
-            {formatDate(post.data.pubDate)}
-          </time>
-          {' · '}
-          {readingTime(post.body ?? '')}
-          {' · '}
-          {text.articleMeta.by} {getBlogAuthor(post.data.author)}
-        </p>
-
-        <h1 class="title aw-article-title mb-5">{post.data.title}</h1>
+        <h1 class="title aw-article-title mb-3">{post.data.title}</h1>
+        <AuthorByline author={post.data.author} pubDate={post.data.pubDate} body={post.body ?? ''} lang="en" />
 
         <div class="mb-6">
           {post.data.tags.map((tag) => <span class="aw-tag">#{tag}</span>)}
