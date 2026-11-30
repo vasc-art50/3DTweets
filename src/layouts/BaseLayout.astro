@@ -18,6 +18,7 @@ interface Props {
   /** Additional business data merged into the shared Organization schema. */
   schema?: Record<string, unknown>;
   post?: CollectionEntry<'blog'> | CollectionEntry<'blogCs'>;
+  noindex?: boolean;
 }
 
 const {
@@ -26,6 +27,7 @@ const {
   ogType = 'website',
   schema,
   post,
+  noindex = false,
 } = Astro.props;
 
 const locale = getLocale(Astro.currentLocale);
@@ -45,6 +47,7 @@ const cloudflareBeaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN?.trim();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="stylesheet" href={mainStylesUrl} />
 
     <script is:inline>
@@ -129,7 +132,7 @@ const cloudflareBeaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN?.trim();
       <NavBar />
       <SmallHeroBar title={title} />
     </header>
-    <main id="main-content" data-pagefind-body>
+    <main id="main-content" data-pagefind-body={!noindex ? true : undefined}>
       <slot />
     </main>
     <Footer />

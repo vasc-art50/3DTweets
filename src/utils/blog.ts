@@ -4,6 +4,22 @@ export const BLOG_CATEGORIES = ['projects', 'our-models', 'TweetONE'] as const;
 
 export type BlogCategory = (typeof BLOG_CATEGORIES)[number];
 
+type BlogPostStatus = {
+  data: {
+    draft: boolean;
+    unlisted: boolean;
+    pubDate: Date;
+  };
+};
+
+export function isPostBuildEnabled(post: BlogPostStatus): boolean {
+  return import.meta.env.DEV || (!post.data.draft && post.data.pubDate <= new Date());
+}
+
+export function isPostPubliclyListed(post: BlogPostStatus): boolean {
+  return isPostBuildEnabled(post) && !post.data.unlisted;
+}
+
 function normalizeBlogAuthor(author: string): string {
   return /^3dtweets? team$/i.test(author) ? DEFAULT_BLOG_AUTHOR : author;
 }

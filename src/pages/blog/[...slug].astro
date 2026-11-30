@@ -6,6 +6,7 @@ import ModelDetailsBox from '../../components/blog/ModelDetailsBox.astro';
 import ModelGallery from '../../components/blog/ModelGallery.astro';
 import BlogPostNavigation from '../../components/blog/BlogPostNavigation.astro';
 import AuthorByline from '../../components/blog/AuthorByline.astro';
+import { isPostBuildEnabled } from '../../utils/blog';
 
 interface Props {
   post: CollectionEntry<'blog'>;
@@ -13,7 +14,7 @@ interface Props {
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
-  return posts.map((post) => ({
+  return posts.filter(isPostBuildEnabled).map((post) => ({
     params: { slug: post.id },
     props: { post },
   }));
@@ -21,6 +22,19 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content } = await render(post);
+const noindex = post.data.unlisted || (
+  import.meta.env.DEV &&
+  (post.data.draft || post.data.pubDate > new Date())
+);
+const devStatus = import.meta.env.DEV
+  ? post.data.draft
+    ? 'DRAFT'
+    : post.data.unlisted
+      ? 'UNLISTED'
+      : post.data.pubDate > new Date()
+        ? `SCHEDULED: ${post.data.pubDate.toISOString().slice(0, 10)}`
+        : undefined
+  : undefined;
 ---
 
 <BaseLayout
@@ -28,12 +42,14 @@ const { Content } = await render(post);
   description={post.data.description}
   ogType="article"
   post={post}
+  noindex={noindex}
 >
   <BlogPostNavigation lang="en" category={post.data.category} />
   <section class="section aw-section aw-blog-article-section">
     <div class="container">
       <article class="aw-prose">
         <h1 class="title aw-article-title mb-3">{post.data.title}</h1>
+        {devStatus && <p class="mb-3"><span class="tag is-warning is-light">{devStatus}</span></p>}
         <AuthorByline author={post.data.author} pubDate={post.data.pubDate} body={post.body ?? ''} lang="en" />
 
         <div class="mb-6">

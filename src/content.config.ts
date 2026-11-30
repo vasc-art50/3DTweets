@@ -13,6 +13,8 @@ const blogFields = {
   // ISO date string in frontmatter, e.g. 2026-10-21
   pubDate: z.coerce.date(),
   updatedDate: z.coerce.date().optional(),
+  draft: z.boolean().default(false),
+  unlisted: z.boolean().default(false),
   tags: z.array(z.string()).default([]),
   category: z.enum(BLOG_CATEGORIES).default('projects'),
   printablesUrl: z.string().url().optional(),

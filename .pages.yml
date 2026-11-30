@@ -42,6 +42,18 @@ content:
         required: true
         options:
           format: yyyy-MM-dd
+      - name: draft
+        label: Draft (not published)
+        type: boolean
+        required: false
+        default: false
+        description: Keep this article out of production until it is ready.
+      - name: unlisted
+        label: Unlisted (direct link only)
+        type: boolean
+        required: false
+        default: false
+        description: Publish the page, but omit it from listings, feeds, sitemap, and search.
       - name: updatedDate
         type: date
         required: false
@@ -142,6 +154,18 @@ content:
         required: true
         options:
           format: yyyy-MM-dd
+      - name: draft
+        label: Koncept (nezveřejňovat)
+        type: boolean
+        required: false
+        default: false
+        description: Článek se v produkci nezveřejní, dokud nebude připravený.
+      - name: unlisted
+        label: Neveřejné (pouze přímý odkaz)
+        type: boolean
+        required: false
+        default: false
+        description: Stránka bude dostupná, ale nebude ve výpisech, RSS, sitemapě ani vyhledávání.
       - name: updatedDate
         type: date
         required: false

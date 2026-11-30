@@ -7,8 +7,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { localeUrl } from '../../../i18n/utils';
 import { ui } from '../../../i18n/ui';
+import { isPostPubliclyListed } from '../../../utils/blog';
 
-const posts = (await getCollection('blogCs')).sort(
+const posts = (await getCollection('blogCs')).filter(isPostPubliclyListed).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
 ---
