@@ -58,18 +58,14 @@ const categories = [
         button.setAttribute('aria-pressed', String(active));
       });
 
-      let firstVisibleStory = true;
       document.querySelectorAll('[data-blog-item]').forEach((item) => {
         const matches = selected === 'all' || item.dataset.category === selected;
         item.hidden = !matches;
 
         if (matches) {
           item.style.removeProperty('display');
-          item.dataset.storyLayout = firstVisibleStory ? 'lead' : 'compact';
-          firstVisibleStory = false;
         } else {
           item.style.setProperty('display', 'none', 'important');
-          item.dataset.storyLayout = 'compact';
         }
       });
 

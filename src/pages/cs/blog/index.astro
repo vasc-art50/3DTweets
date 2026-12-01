@@ -13,7 +13,7 @@ const posts = (await getCollection('blogCs')).filter(isPostPubliclyListed).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
 
-const SLIDER_MAX_ITEMS = 6;
+const SLIDER_MAX_ITEMS = 7;
 ---
 
 <BaseLayout
