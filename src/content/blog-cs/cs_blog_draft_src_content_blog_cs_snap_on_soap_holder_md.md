@@ -18,8 +18,8 @@ printSpecs:
   layerHeight: 0.20 mm
   infill: 50 % Gyroid (100 % perimetrů na klipech)
   supports: Bez podpěr
-# heroImage: ../../assets/models/snap-on-soap-holder/hero.webp
-# galleryFolder: models/snap-on-soap-holder
+heroImage: ../../assets/models/snap-on-soap-holder/soap_holder_design.webp
+galleryFolder: models/snap-on-soap-holder
 ---
 
 Volně stojící chromované stojany na toaletní papír jsou praktické, ale prostor mezi jejich svislými tyčkami zůstává úplně nevyužitý. Místo vrtání do koupelnových obkladů nebo přísavkových držáků, které časem stejně spadnou, jsme navrhli **nacvakávací držák na mýdlo**, který obě svislé trubky čistě přemostí.

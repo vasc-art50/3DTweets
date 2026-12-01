@@ -18,8 +18,8 @@ printSpecs:
   layerHeight: 0.20 mm
   infill: 50 % Gyroid (100 % perimeters on clips)
   supports: No supports
-# heroImage: ../../assets/models/snap-on-soap-holder/hero.webp
-# galleryFolder: models/snap-on-soap-holder
+heroImage: ../../assets/models/snap-on-soap-holder/soap_holder_design.webp
+galleryFolder: models/snap-on-soap-holder
 ---
 
 Freestanding chrome toilet paper stands are convenient, yet the vertical space between their upright rods usually goes completely unused. Instead of drilling into bathroom tiles or relying on suction cups that eventually lose their grip, we designed a **snap-on soap holder** that bridges both vertical tubes cleanly.
