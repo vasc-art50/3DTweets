@@ -83,20 +83,7 @@ const postHref = (postId: string) =>
 
   <!-- Navigační tečky -->
   <div class="aw-slider-dots-container" data-slider-dots-container>
-    <div class="aw-slider-dots" data-slider-dots role="tablist" aria-label={text.blogTitle}>
-      {
-        sliderPosts.map((_, index) => (
-          <button
-            type="button"
-            class="aw-slider-dot"
-            data-slider-dot-index={index}
-            role="tab"
-            aria-selected={index === 0 ? 'true' : 'false'}
-            aria-label={`${text.blogTitle} ${index + 1}`}
-          />
-        ))
-      }
-    </div>
+    <div class="aw-slider-dots" data-slider-dots role="tablist" aria-label={text.blogTitle}></div>
   </div>
 </div>
 
@@ -136,24 +123,24 @@ const postHref = (postId: string) =>
         }
       };
 
-      // Počet dosažitelných kroků (indexů) = Math.max(0, totalItems - visibleCount)
-      // Počet teček = počet kroků + 1
-      const getTotalDots = () => Math.max(1, items.length - itemsPerPage + 1);
+      // Počet dosažitelných pozic = Math.max(1, totalItems - visibleCount + 1)
+      // Počet teček = počet pozic (jen pokud > 1)
+      const getTotalPositions = () => Math.max(1, items.length - itemsPerPage + 1);
 
       // Regeneruj tečky dynamicky podle počtu dosažitelných pozic
       const regenerateDots = () => {
-        const totalDots = getTotalDots();
+        const totalPositions = getTotalPositions();
         const currentDots = dotsWrapper.querySelectorAll('[data-slider-dot-index]');
 
         // Pokud je počet teček stejný, jen synchronizuj
-        if (currentDots.length === totalDots) {
+        if (currentDots.length === totalPositions) {
           updateDots();
           return;
         }
 
         // Jinak smaž staré a vytvoř nové
         dotsWrapper.innerHTML = '';
-        for (let i = 0; i < totalDots; i++) {
+        for (let i = 0; i < totalPositions; i++) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'aw-slider-dot';
@@ -170,21 +157,22 @@ const postHref = (postId: string) =>
       // Aktualizuj tečky (aktivní/neaktivní)
       const updateDots = () => {
         const dots = dotsWrapper.querySelectorAll('[data-slider-dot-index]');
+        const totalPositions = getTotalPositions();
+
         dots.forEach((dot, index) => {
           const isActive = index === currentPageIndex;
           dot.classList.toggle('is-active', isActive);
           dot.setAttribute('aria-selected', String(isActive));
         });
 
-        // Skryj container pokud jsou tečky méně či rovno 1
-        const totalDots = getTotalDots();
-        dotsContainer.style.display = totalDots <= 1 ? 'none' : '';
+        // Skryj container pokud je jen 1 pozice (všechny karty se vejdou)
+        dotsContainer.style.display = totalPositions <= 1 ? 'none' : '';
       };
 
-      // Scroll slider na zadaný krok (index položky, ne strany)
+      // Scroll slider na zadaný index (krok)
       const scrollToStep = (stepIndex) => {
-        const totalDots = getTotalDots();
-        currentPageIndex = Math.max(0, Math.min(stepIndex, totalDots - 1));
+        const totalPositions = getTotalPositions();
+        currentPageIndex = Math.max(0, Math.min(stepIndex, totalPositions - 1));
 
         // Posun = index * šířka jedné položky (včetně mezery)
         const itemWidth = track.offsetWidth / itemsPerPage;
@@ -212,8 +200,11 @@ const postHref = (postId: string) =>
       window.addEventListener('resize', () => {
         clearTimeout(resizeTimeout);
         resizeTimeout = setTimeout(() => {
+          const oldItemsPerPage = itemsPerPage;
           updateItemsPerPage();
-          regenerateDots();
+          if (oldItemsPerPage !== itemsPerPage) {
+            regenerateDots();
+          }
           scrollToStep(currentPageIndex);
         }, 100);
       });
@@ -324,6 +315,7 @@ const postHref = (postId: string) =>
     align-items: center;
     width: 100%;
     max-width: 100%;
+    aspect-ratio: 4 / 3;
     height: 165px;
     margin: 0 0 0.6rem 0;
     border-radius: 0.5rem;
