@@ -39,22 +39,24 @@ const postHref = (postId: string) =>
           return (
             <li class="aw-post-slider__item" data-slider-item>
               <article class="aw-post-slider-card">
+                <p class="aw-post-slider-card__category">
+                  <BlogCategoryIcon category={post.data.category} />
+                  <span>{categoryLabel(post.data.category)}</span>
+                </p>
+
                 {image && (
-                  <SmartMediaFrame
-                    src={image}
-                    alt=""
-                    className="aw-post-slider-card__image"
-                    aspectRatio="4 / 3"
-                    loading="lazy"
-                  />
+                  <div class="aw-post-slider-card__image-wrapper">
+                    <SmartMediaFrame
+                      src={image}
+                      alt=""
+                      className="aw-post-slider-card__image"
+                      aspectRatio="4 / 3"
+                      loading="lazy"
+                    />
+                  </div>
                 )}
 
                 <div class="aw-post-slider-card__content">
-                  <p class="aw-post-slider-card__category">
-                    <BlogCategoryIcon category={post.data.category} />
-                    <span>{categoryLabel(post.data.category)}</span>
-                  </p>
-
                   <h3 class="aw-post-slider-card__title">
                     <a href={postHref(post.id)}>{post.data.title}</a>
                   </h3>
@@ -80,7 +82,7 @@ const postHref = (postId: string) =>
   </div>
 
   <!-- Navigační tečky -->
-  <div class="aw-slider-dots-container">
+  <div class="aw-slider-dots-container" data-slider-dots-container>
     <div class="aw-slider-dots" data-slider-dots role="tablist" aria-label={text.blogTitle}>
       {
         sliderPosts.map((_, index) => (
@@ -106,9 +108,10 @@ const postHref = (postId: string) =>
 
       const track = container.querySelector('[data-slider-track]');
       const items = track?.querySelectorAll('[data-slider-item]');
-      const dots = document.querySelectorAll('[data-slider-dot-index]');
+      const dotsContainer = document.querySelector('[data-slider-dots-container]');
+      const dotsWrapper = dotsContainer?.querySelector('[data-slider-dots]');
 
-      if (!track || !items || !items.length || !dots.length) return;
+      if (!track || !items || !items.length || !dotsContainer || !dotsWrapper) return;
 
       let currentPageIndex = 0;
       let itemsPerPage = 3; // Default
@@ -133,24 +136,60 @@ const postHref = (postId: string) =>
         }
       };
 
-      // Počet stránek
-      const getTotalPages = () => Math.ceil(items.length / itemsPerPage);
+      // Počet dosažitelných kroků (indexů) = Math.max(0, totalItems - visibleCount)
+      // Počet teček = počet kroků + 1
+      const getTotalDots = () => Math.max(1, items.length - itemsPerPage + 1);
+
+      // Regeneruj tečky dynamicky podle počtu dosažitelných pozic
+      const regenerateDots = () => {
+        const totalDots = getTotalDots();
+        const currentDots = dotsWrapper.querySelectorAll('[data-slider-dot-index]');
+
+        // Pokud je počet teček stejný, jen synchronizuj
+        if (currentDots.length === totalDots) {
+          updateDots();
+          return;
+        }
+
+        // Jinak smaž staré a vytvoř nové
+        dotsWrapper.innerHTML = '';
+        for (let i = 0; i < totalDots; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'aw-slider-dot';
+          btn.dataset.sliderDotIndex = String(i);
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+          btn.setAttribute('aria-label', `Slide ${i + 1}`);
+          btn.addEventListener('click', () => scrollToStep(i));
+          dotsWrapper.appendChild(btn);
+        }
+        updateDots();
+      };
 
       // Aktualizuj tečky (aktivní/neaktivní)
       const updateDots = () => {
+        const dots = dotsWrapper.querySelectorAll('[data-slider-dot-index]');
         dots.forEach((dot, index) => {
           const isActive = index === currentPageIndex;
           dot.classList.toggle('is-active', isActive);
           dot.setAttribute('aria-selected', String(isActive));
         });
+
+        // Skryj container pokud jsou tečky méně či rovno 1
+        const totalDots = getTotalDots();
+        dotsContainer.style.display = totalDots <= 1 ? 'none' : '';
       };
 
-      // Scroll slider na zadanou stránku
-      const scrollToPage = (pageIndex) => {
-        const totalPages = getTotalPages();
-        currentPageIndex = Math.max(0, Math.min(pageIndex, totalPages - 1));
+      // Scroll slider na zadaný krok (index položky, ne strany)
+      const scrollToStep = (stepIndex) => {
+        const totalDots = getTotalDots();
+        currentPageIndex = Math.max(0, Math.min(stepIndex, totalDots - 1));
 
-        const scrollLeft = currentPageIndex * itemsPerPage * (track.offsetWidth / itemsPerPage);
+        // Posun = index * šířka jedné položky (včetně mezery)
+        const itemWidth = track.offsetWidth / itemsPerPage;
+        const scrollLeft = currentPageIndex * itemWidth;
+
         if (prefersReducedMotion) {
           track.scrollLeft = scrollLeft;
         } else {
@@ -163,16 +202,9 @@ const postHref = (postId: string) =>
         updateDots();
       };
 
-      // Event listener pro tečky
-      dots.forEach((dot) => {
-        dot.addEventListener('click', () => {
-          const pageIndex = parseInt(dot.dataset.sliderDotIndex ?? '0', 10);
-          scrollToPage(pageIndex);
-        });
-      });
-
       // Inicializace
       updateItemsPerPage();
+      regenerateDots();
       updateDots();
 
       // Reaktivní přepočet na resize
@@ -181,7 +213,8 @@ const postHref = (postId: string) =>
         clearTimeout(resizeTimeout);
         resizeTimeout = setTimeout(() => {
           updateItemsPerPage();
-          scrollToPage(currentPageIndex);
+          regenerateDots();
+          scrollToStep(currentPageIndex);
         }, 100);
       });
 
@@ -253,7 +286,7 @@ const postHref = (postId: string) =>
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: 1rem;
+    padding: 0.75rem;
     border: 1px solid var(--aw-border);
     border-radius: 0.75rem;
     background-color: var(--aw-ink-raised);
@@ -271,29 +304,47 @@ const postHref = (postId: string) =>
     }
   }
 
+  .aw-post-slider-card__category {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.6rem 0;
+    padding: 0;
+    color: var(--aw-muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    order: -3;
+  }
+
+  .aw-post-slider-card__image-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+    height: 165px;
+    margin: 0 0 0.6rem 0;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background-color: var(--aw-surface);
+    order: -2;
+  }
+
   .aw-post-slider-card__image {
     display: block;
-    margin: -1rem -1rem 0.75rem -1rem;
-    border-radius: 0.5rem 0.5rem 0 0;
-    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
   }
 
   .aw-post-slider-card__content {
     display: flex;
     flex-direction: column;
     flex: 1;
-  }
-
-  .aw-post-slider-card__category {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin: 0 0 0.35rem 0;
-    color: var(--aw-muted);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    order: -1;
   }
 
   .aw-category-icon {
