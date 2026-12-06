@@ -1,34 +1,52 @@
+import type { ImageMetadata } from 'astro';
+import { vaclav, frank } from './authors';
+
 export interface TeamMember {
   name: string;
   role: string;
   bio: string;
   initials: string;
+  avatar?: ImageMetadata;
+  profileUrl?: string;
+  profileLabel?: string;
 }
 
 export const team: TeamMember[] = [
   {
-    name: 'Design & CAD',
-    role: 'Concept development',
-    bio: 'We turn sketches and rough ideas into practical 3D models designed for printability, function, and tidy assembly.',
-    initials: '01',
+    name: vaclav.name,
+    role: 'Founder & project lead',
+    bio: vaclav.bio.en,
+    initials: 'V',
+    avatar: vaclav.avatar,
+    // profileUrl: vaclav.profileUrl,
+    // profileLabel: vaclav.profileLabel,
+  },
+  {
+    name: frank.name,
+    role: '3D Design & Mechatronics',
+    bio: frank.bio.en,
+    initials: 'F',
+    avatar: frank.avatar,
+    // profileUrl: frank.profileUrl,
+    // profileLabel: frank.profileLabel,
   },
   {
     name: 'Prototype Lab',
     role: 'Testing & iteration',
     bio: 'Every concept is checked against real use: fit, durability, strength, and the amount of time worth spending on a print.',
-    initials: '02',
+    initials: '',
   },
   {
     name: 'Printer Setup',
     role: 'Tuning & hardware',
     bio: 'We dial in the printer, calibrate the details, and keep the workflow steady enough to bring new ideas to life faster.',
-    initials: '03',
+    initials: '',
   },
   {
     name: 'Workshop Notes',
     role: 'Build logs & process',
     bio: 'We learn from every test, log the decisions that matter, and keep improving the next iteration without wasting effort.',
-    initials: '04',
+    initials: '',
   },
 ];
 
@@ -57,28 +75,40 @@ export const values: Value[] = [
 
 export const teamCs: TeamMember[] = [
   {
-    name: 'Konstrukce a CAD',
-    role: 'Vývoj konceptu',
-    bio: 'Z náčrtů a prvotních představ vytváříme praktické 3D modely s ohledem na tisknutelnost, funkci i snadnou montáž.',
-    initials: '01',
+    name: vaclav.name,
+    role: 'Zakladatel a vedoucí projektu',
+    bio: vaclav.bio.cs,
+    initials: 'V',
+    avatar: vaclav.avatar,
+    // profileUrl: vaclav.profileUrl,
+    // profileLabel: vaclav.profileLabel,
+  },
+  {
+    name: frank.name,
+    role: '3D konstrukce a mechatronika',
+    bio: frank.bio.cs,
+    initials: 'F',
+    avatar: frank.avatar,
+    // profileUrl: frank.profileUrl,
+    // profileLabel: frank.profileLabel,
   },
   {
     name: 'Prototypová dílna',
     role: 'Testování a iterace',
     bio: 'Každý návrh ověřujeme v praxi: kontrolujeme lícování, odolnost, pevnost i to, kolik času dává smysl do tisku investovat.',
-    initials: '02',
+    initials: '',
   },
   {
     name: 'Nastavení tiskáren',
     role: 'Ladění a hardware',
     bio: 'Kalibrujeme tiskárny a jejich detaily tak, aby byl pracovní postup spolehlivý a nové nápady šlo realizovat rychleji.',
-    initials: '03',
+    initials: '',
   },
   {
     name: 'Dílenské zápisy',
     role: 'Dokumentace a postupy',
     bio: 'Z každého testu si odnášíme poznatky, zaznamenáváme důležitá rozhodnutí a zlepšujeme další iteraci bez zbytečné práce.',
-    initials: '04',
+    initials: '',
   },
 ];
 

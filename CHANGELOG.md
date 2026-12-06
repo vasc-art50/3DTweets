@@ -9,11 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fix Frank's team profile on both About pages and distinguish his role from the founder's.
 - Keep the compact scroll bar text readable and less frequently truncated on mobile.
 - Keep mobile search suggestions below the sticky header, scrollable and dismissed when the page scrolls.
 
 ### Added
 
+- Václav's team profile and localized author bylines, including multi-author avatar stacks.
+- A team avatar for articles attributed to 3DTweet team.
 - YouTube channel links and email icons in the bilingual footer and contact page.
 - English translations of the six-part TweetONE build series.
 - Click-to-play YouTube video cards for standalone links in Markdown articles.
@@ -49,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Temporarily hide team and author profile links while retaining the profile data in comments.
 - Balanced mobile navigation spacing around the theme and language controls.
 - Kept the navbar visible while scrolling and added a compact localized context
   bar that appears after the page introduction scrolls out of view and repeats

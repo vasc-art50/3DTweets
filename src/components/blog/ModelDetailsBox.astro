@@ -2,7 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { getLocale } from '../../i18n/utils';
 import { ui } from '../../i18n/ui';
-import { DEFAULT_BLOG_AUTHOR } from '../../utils/blog';
+import { DEFAULT_BLOG_AUTHOR, getBlogAuthor } from '../../utils/blog';
 
 type BlogPost = CollectionEntry<'blog'> | CollectionEntry<'blogCs'>;
 
@@ -14,16 +14,16 @@ const { post } = Astro.props;
 const locale = getLocale(Astro.currentLocale);
 const text = ui[locale].modelDetails;
 const { author, printablesUrl, printSpecs } = post.data;
-const articleAuthor = author?.trim();
-const authorName = articleAuthor && articleAuthor !== DEFAULT_BLOG_AUTHOR ? articleAuthor : undefined;
+const articleAuthor = getBlogAuthor(author);
+const authorName = articleAuthor !== DEFAULT_BLOG_AUTHOR ? articleAuthor : undefined;
 const printablesHref = printablesUrl?.trim();
 const specs = [
   { label: text.material, value: printSpecs?.material?.trim() },
   { label: text.layerHeight, value: printSpecs?.layerHeight?.trim() },
   { label: text.infill, value: printSpecs?.infill?.trim() },
   { label: text.supports, value: printSpecs?.supports?.trim() },
-].filter((spec): spec is { label: string; value: string } => Boolean(spec.value));
-const hasDetails = Boolean(authorName || printablesHref || specs.length);
+].filter((spec) => Boolean(spec.value));
+const hasDetails = Boolean((authorName && post.data.category === 'our-models') || printablesHref || specs.length);
 ---
 
 {

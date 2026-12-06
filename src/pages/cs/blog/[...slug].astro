@@ -5,11 +5,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import ModelDetailsBox from '../../../components/blog/ModelDetailsBox.astro';
 import ModelGallery from '../../../components/blog/ModelGallery.astro';
 import BlogPostNavigation from '../../../components/blog/BlogPostNavigation.astro';
-import { formatDate } from '../../../utils/date';
-import { readingTime } from '../../../utils/reading-time';
+import AuthorByline from '../../../components/blog/AuthorByline.astro';
 import { localeUrl } from '../../../i18n/utils';
-import { ui } from '../../../i18n/ui';
-import { getBlogAuthor } from '../../../utils/blog';
+import { isPostBuildEnabled } from '../../../utils/blog';
 
 interface Props {
   post: CollectionEntry<'blogCs'>;
@@ -17,7 +15,7 @@ interface Props {
 
 export async function getStaticPaths() {
   const posts = await getCollection('blogCs');
-  return posts.map((post) => ({
+  return posts.filter(isPostBuildEnabled).map((post) => ({
     params: { slug: post.id },
     props: { post },
   }));
@@ -25,22 +23,29 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content } = await render(post);
-const text = ui.cs;
+const noindex = post.data.unlisted || (
+  import.meta.env.DEV &&
+  (post.data.draft || post.data.pubDate > new Date())
+);
+const devStatus = import.meta.env.DEV
+  ? post.data.draft
+    ? 'KONCEPT'
+    : post.data.unlisted
+      ? 'NEVEŘEJNÉ'
+      : post.data.pubDate > new Date()
+        ? `NAPLÁNOVÁNO: ${post.data.pubDate.toISOString().slice(0, 10)}`
+        : undefined
+  : undefined;
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description} ogType="article" post={post}>
+<BaseLayout title={post.data.title} description={post.data.description} ogType="article" post={post} noindex={noindex}>
   <BlogPostNavigation lang="cs" category={post.data.category} />
   <section class="section aw-section aw-blog-article-section">
     <div class="container">
       <article class="aw-prose">
-        <p class="aw-blog-meta mb-3">
-          <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate, 'cs')}</time>
-          {' · '}
-          {readingTime(post.body ?? '', 'cs')}
-          {' · '}
-          {text.articleMeta.by} {getBlogAuthor(post.data.author)}
-        </p>
-        <h1 class="title aw-article-title mb-5">{post.data.title}</h1>
+        <h1 class="title aw-article-title mb-3">{post.data.title}</h1>
+        {devStatus && <p class="mb-3"><span class="tag is-warning is-light">{devStatus}</span></p>}
+        <AuthorByline author={post.data.author} pubDate={post.data.pubDate} body={post.body ?? ''} lang="cs" />
         <div class="mb-6">
           {post.data.tags.map((tag) => <span class="aw-tag">#{tag}</span>)}
         </div>

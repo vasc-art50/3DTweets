@@ -1,5 +1,5 @@
 ---
-import BlogCategoryOverview from '../../../components/blog/BlogCategoryOverview.astro';
+import BlogPostSlider from '../../../components/blog/BlogPostSlider.astro';
 import BlogNewsFeed from '../../../components/blog/BlogNewsFeed.astro';
 import PageHero from '../../../components/PageHero.astro';
 import CategoryFilter from '../../../components/blog/CategoryFilter.astro';
@@ -7,10 +7,13 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { localeUrl } from '../../../i18n/utils';
 import { ui } from '../../../i18n/ui';
+import { isPostPubliclyListed } from '../../../utils/blog';
 
-const posts = (await getCollection('blogCs')).sort(
+const posts = (await getCollection('blogCs')).filter(isPostPubliclyListed).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
+
+const SLIDER_MAX_ITEMS = 7;
 ---
 
 <BaseLayout
@@ -27,10 +30,10 @@ const posts = (await getCollection('blogCs')).sort(
     />
     <section class="section aw-section">
       <div class="container">
-        <CategoryFilter lang="cs" />
         {posts.length > 0 ? (
           <>
-            <BlogCategoryOverview posts={posts} lang="cs" />
+            <BlogPostSlider posts={posts} lang="cs" maxItems={SLIDER_MAX_ITEMS} />
+            <CategoryFilter lang="cs" />
             <BlogNewsFeed posts={posts} lang="cs" />
           </>
         ) : (

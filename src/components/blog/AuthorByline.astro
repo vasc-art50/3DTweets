@@ -1,0 +1,54 @@
+---
+import { Image } from 'astro:assets';
+import { resolveAuthors } from '../../data/authors';
+import type { Locale } from '../../i18n/ui';
+import { ui } from '../../i18n/ui';
+import { formatDate } from '../../utils/date';
+import { readingTime } from '../../utils/reading-time';
+
+interface Props {
+  author: string;
+  pubDate: Date;
+  body: string;
+  lang: Locale;
+}
+
+const { author, pubDate, body, lang } = Astro.props;
+const authors = resolveAuthors(author);
+const profiles = authors.flatMap(({ profile }) => profile ? [profile] : []);
+---
+
+{profiles.length ? (
+  <div class="aw-author-byline">
+    <div class="aw-author-avatars" aria-hidden="true">
+      {profiles.map((profile) => (
+        <Image src={profile.avatar} width={38} height={38} alt="" class="aw-author-avatar" />
+      ))}
+    </div>
+    <div class="aw-author-byline-text">
+      <div class="aw-author-names">
+        {/* {authors.map(({ name, profile }, index) => (
+          <>{index > 0 && ', '}{profile?.profileUrl ? (
+            <a
+              href={profile.localizedProfileUrls?.[lang] ?? profile.profileUrl}
+              target={profile.external ? '_blank' : undefined}
+              rel={profile.external ? 'noopener noreferrer' : undefined}
+            >{name}</a>
+          ) : <span>{name}</span>}</>
+        ))} */}
+        {authors.map(({ name }, index) => (
+          <>{index > 0 && ', '}<span>{name}</span></>
+        ))}
+      </div>
+      <div class="aw-author-meta">
+        <time datetime={pubDate.toISOString()}>{formatDate(pubDate, lang)}</time>
+        {' · '}{readingTime(body, lang)}
+      </div>
+    </div>
+  </div>
+) : (
+  <p class="aw-blog-meta aw-author-text-only">
+    <time datetime={pubDate.toISOString()}>{formatDate(pubDate, lang)}</time>
+    {' · '}{readingTime(body, lang)}{' · '}{ui[lang].articleMeta.by} {authors.map(({ name }) => name).join(', ')}
+  </p>
+)}
