@@ -71,9 +71,11 @@ driver_SGTHRS: 100
 
 ## Small problems and how we addressed them
 
-**Carriage collision:** While testing the full range of motion, the carriage caught on a plastic frame bracket. We shortened the part by a few millimeters in CAD and printed it again.
+>**Carriage collision:**
+> While testing the full range of motion, the carriage caught on a plastic frame bracket. We shortened the part by a few millimeters in CAD and printed it again.
 
-**Fan switching through a MOSFET:** For reliable cooling control on FAN0, we added an external switching module with an IRF520 transistor.
+>**Fan switching through a MOSFET:**
+> For reliable cooling control on FAN0, we added an external switching module with an IRF520 transistor.
 
 ---
 
