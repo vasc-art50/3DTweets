@@ -95,5 +95,3 @@ To align the continuous extruded filaments with the bending stresses of the C-cl
 **Layer height:** 0.20 mm\
 **Perimeters & Infill:** Set enough wall loops (e.g., 8 perimeters with a 0.4 mm nozzle) so the **3.2 mm** clip walls print **100 % solid**, while using **50 % Gyroid infill** for the central soap dish structure.\
 **Supports:** None required.
-
-*This model is currently in the prototyping and test-print phase—photos of the finished print and a Printables download link will be added soon.*

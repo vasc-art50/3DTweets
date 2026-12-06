@@ -90,5 +90,3 @@ Aby souvislá vlákna perimetrů kopírovala ohybové namáhání C-klipů, **ti
 **Výška vrstvy:** 0,20 mm\
 **Perimetry a výplň:** Zvolte dostatečný počet perimetrů (např. 8 perimetrů s 0,4mm tryskou), aby stěna klipu (**3,2 mm**) byla tištěná **100 % plně**, a pro středovou misku použijte výplň **50 % Gyroid**.\
 **Podpěry:** Nejsou potřeba.
-
-*Model je aktuálně ve fázi prototypu a testovacího tisku — brzy doplníme fotografie finálního kusu i odkaz ke stažení na Printables.*
