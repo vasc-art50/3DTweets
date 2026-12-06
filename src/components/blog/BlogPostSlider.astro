@@ -15,7 +15,7 @@ interface Props {
   maxItems?: number;
 }
 
-const { posts, lang, maxItems = 6 } = Astro.props;
+const { posts, lang, maxItems = 7 } = Astro.props;
 const text = ui[lang];
 const sliderPosts = posts.slice(0, maxItems);
 
@@ -83,146 +83,170 @@ const postHref = (postId: string) =>
 
   <!-- Navigační tečky -->
   <div class="aw-slider-dots-container" data-slider-dots-container>
-    <div class="aw-slider-dots" data-slider-dots role="tablist" aria-label={text.blogTitle}></div>
+    <div
+      class="aw-slider-dots"
+      data-slider-dots
+      data-slider-page-label={lang === 'cs' ? 'Stránka' : 'Page'}
+      role="tablist"
+      aria-label={text.blogTitle}
+    ></div>
   </div>
 </div>
 
 <script is:inline>
   (() => {
+    let activeTrack = null;
+    let removeSliderListeners = null;
+
+    const cleanupSlider = () => {
+      removeSliderListeners?.();
+      removeSliderListeners = null;
+      activeTrack = null;
+    };
+
     const initSlider = () => {
       const container = document.querySelector('[data-slider-container]');
-      if (!container) return;
+      if (!container) {
+        cleanupSlider();
+        return;
+      }
 
       const track = container.querySelector('[data-slider-track]');
       const items = track?.querySelectorAll('[data-slider-item]');
       const dotsContainer = document.querySelector('[data-slider-dots-container]');
       const dotsWrapper = dotsContainer?.querySelector('[data-slider-dots]');
 
-      if (!track || !items || !items.length || !dotsContainer || !dotsWrapper) return;
+      if (!track || !items?.length || !dotsContainer || !dotsWrapper) {
+        cleanupSlider();
+        return;
+      }
+      if (activeTrack === track) return;
+      cleanupSlider();
 
       let currentPageIndex = 0;
-      let itemsPerPage = 3; // Default
-      let prefersReducedMotion = false;
-
-      // Přečti prefers-reduced-motion
-      const updateMotionPreference = () => {
-        prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      };
-      updateMotionPreference();
-      window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', updateMotionPreference);
-
-      // Přepočítej počet položek na řádku
-      const updateItemsPerPage = () => {
+      let visibleCount = 3;
+      let scrollFrame = 0;
+      const getVisibleCount = () => {
         const width = window.innerWidth;
-        if (width < 768) {
-          itemsPerPage = 1;
-        } else if (width < 1024) {
-          itemsPerPage = 2;
-        } else {
-          itemsPerPage = 3;
-        }
+        return width < 768 ? 1 : width < 1024 ? 2 : 3;
       };
 
-      // Počet dosažitelných pozic = Math.max(1, totalItems - visibleCount + 1)
-      // Počet teček = počet pozic (jen pokud > 1)
-      const getTotalPositions = () => Math.max(1, items.length - itemsPerPage + 1);
+      const getTotalPages = () => Math.max(1, Math.ceil(items.length / visibleCount));
+      const getTargetCardIndex = (pageIndex) =>
+        Math.max(0, Math.min(pageIndex * visibleCount, items.length - visibleCount));
+      const getCardScrollLeft = (cardIndex) =>
+        track.scrollLeft +
+        items[cardIndex].getBoundingClientRect().left -
+        track.getBoundingClientRect().left;
 
-      // Regeneruj tečky dynamicky podle počtu dosažitelných pozic
-      const regenerateDots = () => {
-        const totalPositions = getTotalPositions();
-        const currentDots = dotsWrapper.querySelectorAll('[data-slider-dot-index]');
-
-        // Pokud je počet teček stejný, jen synchronizuj
-        if (currentDots.length === totalPositions) {
-          updateDots();
-          return;
-        }
-
-        // Jinak smaž staré a vytvoř nové
-        dotsWrapper.innerHTML = '';
-        for (let i = 0; i < totalPositions; i++) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'aw-slider-dot';
-          btn.dataset.sliderDotIndex = String(i);
-          btn.setAttribute('role', 'tab');
-          btn.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
-          btn.setAttribute('aria-label', `Slide ${i + 1}`);
-          btn.addEventListener('click', () => scrollToStep(i));
-          dotsWrapper.appendChild(btn);
-        }
-        updateDots();
-      };
-
-      // Aktualizuj tečky (aktivní/neaktivní)
       const updateDots = () => {
         const dots = dotsWrapper.querySelectorAll('[data-slider-dot-index]');
-        const totalPositions = getTotalPositions();
-
         dots.forEach((dot, index) => {
           const isActive = index === currentPageIndex;
           dot.classList.toggle('is-active', isActive);
           dot.setAttribute('aria-selected', String(isActive));
         });
-
-        // Skryj container pokud je jen 1 pozice (všechny karty se vejdou)
-        dotsContainer.style.display = totalPositions <= 1 ? 'none' : '';
       };
 
-      // Scroll slider na zadaný index (krok)
-      const scrollToStep = (stepIndex) => {
-        const totalPositions = getTotalPositions();
-        currentPageIndex = Math.max(0, Math.min(stepIndex, totalPositions - 1));
+      const scrollToPage = (pageIndex, instant = false) => {
+        currentPageIndex = Math.max(0, Math.min(pageIndex, getTotalPages() - 1));
+        const targetLeft = getCardScrollLeft(getTargetCardIndex(currentPageIndex));
 
-        // Posun = index * šířka jedné položky (včetně mezery)
-        const itemWidth = track.offsetWidth / itemsPerPage;
-        const scrollLeft = currentPageIndex * itemWidth;
-
-        if (prefersReducedMotion) {
-          track.scrollLeft = scrollLeft;
+        if (instant || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const previousScrollBehavior = track.style.scrollBehavior;
+          track.style.scrollBehavior = 'auto';
+          track.scrollLeft = targetLeft;
+          track.style.scrollBehavior = previousScrollBehavior;
         } else {
-          track.scrollTo({
-            left: scrollLeft,
-            behavior: 'smooth',
-          });
+          track.scrollTo({ left: targetLeft, behavior: 'smooth' });
         }
-
         updateDots();
       };
 
-      // Inicializace
-      updateItemsPerPage();
-      regenerateDots();
-      updateDots();
+      const regenerateDots = () => {
+        dotsWrapper.innerHTML = '';
+        for (let i = 0; i < getTotalPages(); i++) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'aw-slider-dot';
+          button.dataset.sliderDotIndex = String(i);
+          button.setAttribute('role', 'tab');
+          button.setAttribute('aria-selected', String(i === currentPageIndex));
+          button.setAttribute('aria-label', `${dotsWrapper.dataset.sliderPageLabel} ${i + 1}`);
+          button.addEventListener('click', () => scrollToPage(i));
+          dotsWrapper.appendChild(button);
+        }
+        updateDots();
+      };
 
-      // Reaktivní přepočet na resize
-      let resizeTimeout;
-      window.addEventListener('resize', () => {
-        clearTimeout(resizeTimeout);
-        resizeTimeout = setTimeout(() => {
-          const oldItemsPerPage = itemsPerPage;
-          updateItemsPerPage();
-          if (oldItemsPerPage !== itemsPerPage) {
-            regenerateDots();
+      const updatePageFromScroll = () => {
+        let closestPageIndex = 0;
+        let closestDistance = Infinity;
+
+        for (let pageIndex = 0; pageIndex < getTotalPages(); pageIndex++) {
+          const targetLeft = getCardScrollLeft(getTargetCardIndex(pageIndex));
+          const distance = Math.abs(track.scrollLeft - targetLeft);
+          if (distance < closestDistance) {
+            closestDistance = distance;
+            closestPageIndex = pageIndex;
           }
-          scrollToStep(currentPageIndex);
-        }, 100);
-      });
+        }
 
-      // Cleanup na astro:before-swap
-      document.addEventListener('astro:before-swap', () => {
-        clearTimeout(resizeTimeout);
-      }, { once: true });
+        if (closestPageIndex !== currentPageIndex) {
+          currentPageIndex = closestPageIndex;
+          updateDots();
+        }
+      };
+
+      const handleScroll = () => {
+        if (scrollFrame) cancelAnimationFrame(scrollFrame);
+        scrollFrame = requestAnimationFrame(() => {
+          scrollFrame = 0;
+          updatePageFromScroll();
+        });
+      };
+
+      const handleResize = () => {
+        const nextVisibleCount = getVisibleCount();
+        if (nextVisibleCount !== visibleCount) {
+          visibleCount = nextVisibleCount;
+          currentPageIndex = Math.min(currentPageIndex, getTotalPages() - 1);
+          regenerateDots();
+          updatePageFromScroll();
+          scrollToPage(currentPageIndex, true);
+        } else {
+          updatePageFromScroll();
+        }
+      };
+
+      visibleCount = getVisibleCount();
+      activeTrack = track;
+      regenerateDots();
+      track.addEventListener('scroll', handleScroll, { passive: true });
+      window.addEventListener('resize', handleResize, { passive: true });
+
+      let resizeObserver;
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(handleResize);
+        resizeObserver.observe(container);
+      }
+
+      removeSliderListeners = () => {
+        track.removeEventListener('scroll', handleScroll);
+        window.removeEventListener('resize', handleResize);
+        resizeObserver?.disconnect();
+        if (scrollFrame) cancelAnimationFrame(scrollFrame);
+      };
     };
 
-    // Init na page-load a DOMContentLoaded
+    document.addEventListener('astro:before-swap', cleanupSlider);
+    document.addEventListener('astro:page-load', initSlider);
+
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', initSlider, { once: true });
     } else {
       initSlider();
     }
-
-    document.addEventListener('astro:page-load', initSlider);
   })();
 </script>
 
@@ -394,44 +418,4 @@ const postHref = (postId: string) =>
     line-height: 1.4;
   }
 
-  .aw-slider-dots-container {
-    display: flex;
-    justify-content: center;
-    padding: 1.5rem 0 0 0;
-  }
-
-  .aw-slider-dots {
-    display: flex;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .aw-slider-dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background-color: var(--aw-border);
-    cursor: pointer;
-    transition: all 200ms ease;
-
-    &:hover {
-      background-color: var(--aw-muted);
-      transform: scale(1.2);
-    }
-
-    &.is-active {
-      width: 1.25rem;
-      border-radius: 0.25rem;
-      background-color: var(--aw-accent);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--aw-accent);
-      outline-offset: 3px;
-    }
-  }
 </style>

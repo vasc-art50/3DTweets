@@ -28,25 +28,27 @@ const hasDetails = Boolean((authorName && post.data.category === 'our-models') |
 
 {
   hasDetails && (
-    <section class="box mb-6" aria-label={post.data.title}>
-      {authorName && <p class="mb-3"><strong>{text.author}:</strong> {authorName}</p>}
-
-      {specs.length > 0 && (
-        <div class="mb-4">
-          <h2 class="title is-5 mb-3">{text.printSpecs}</h2>
-          <dl class="columns is-multiline">
-            {specs.map(({ label, value }) => (
-              <div class="column is-half">
-                <dt class="is-size-7 has-text-grey">{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+    <section class="aw-model-details" aria-label={post.data.title}>
+      {(authorName || specs.length > 0) && (
+        <div class="aw-model-details__header">
+          {specs.length > 0 && <h2>{text.printSpecs}</h2>}
+          {authorName && <p><strong>{text.author}:</strong> {authorName}</p>}
         </div>
       )}
 
+      {specs.length > 0 && (
+        <dl class="aw-model-details__specs">
+          {specs.map(({ label, value }) => (
+            <div>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
       {printablesHref && (
-        <p class="mb-4">
+        <p class="aw-model-details__download">
           <a class="button is-outlined" href={printablesHref} target="_blank" rel="noopener noreferrer">
             {text.download}
           </a>

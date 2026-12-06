@@ -6,6 +6,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import pagefind from 'astro-pagefind';
 import { markdownFigurePlugin } from './src/utils/markdown-figures.mjs';
+import { markdownKatexPlugin } from './src/utils/markdown-katex.mjs';
 import { markdownVideoPlugin } from './src/utils/markdown-videos.mjs';
 import { markdownTablePlugin } from './src/utils/markdown-tables.mjs';
 
@@ -54,10 +55,21 @@ const markdownFigures = {
       if (
         processor.name !== 'satteri' ||
         !('hastPlugins' in processor.options) ||
-        !Array.isArray(processor.options.hastPlugins)
+        !Array.isArray(processor.options.hastPlugins) ||
+        !('features' in processor.options)
       ) {
-        throw new Error('Markdown figure captions require Astro’s Sätteri processor.');
+        throw new Error('Markdown content transformations require Astro’s Sätteri processor.');
       }
+      Object.assign(processor.options, {
+        features: {
+          ...(typeof processor.options.features === 'object' &&
+          processor.options.features !== null
+            ? processor.options.features
+            : {}),
+          math: true,
+        },
+      });
+      processor.options.hastPlugins.unshift(markdownKatexPlugin);
       processor.options.hastPlugins.push(markdownVideoPlugin, markdownFigurePlugin, markdownTablePlugin);
     },
   },
