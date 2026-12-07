@@ -12,7 +12,7 @@ function stripLocale(pathname: string): string {
 function isLocalizedRoute(pathname: string): boolean {
   const path = stripLocale(pathname).replace(/\/+$/, '') || '/';
   return (
-    ['/', '/about', '/services', '/tweetone', '/contact', '/blog', '/search'].includes(path) ||
+    ['/', '/about', '/services', '/tools', '/tools/heat-set-inserts', '/tweetone', '/contact', '/blog', '/search'].includes(path) ||
     /^\/blog\/[^/]+$/.test(path)
   );
 }

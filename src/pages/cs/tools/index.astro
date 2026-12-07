@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { ui } from '../../../i18n/ui';
+import { localeUrl } from '../../../i18n/utils';
+
+const text = ui.cs.tools;
+---
+
+<BaseLayout title={text.title} description={text.description}>
+  <header class="hero aw-hero">
+    <div class="hero-body container">
+      <p class="aw-eyebrow mb-2">{text.eyebrow}</p>
+      <h1 class="title aw-display">{text.title}</h1>
+      <p class="subtitle aw-hero-lead mt-3">{text.description}</p>
+    </div>
+  </header>
+
+  <section class="section aw-tool-section">
+    <div class="container">
+      <div class="aw-section-head">
+        <p class="aw-eyebrow mb-2">{text.eyebrow}</p>
+        <h2 class="title aw-section-title">{text.title}</h2>
+      </div>
+      <div class="columns is-multiline">
+        <div class="column is-6">
+          <a class="box aw-card aw-tool-card" href={localeUrl('cs', '/tools/heat-set-inserts')}>
+            <div class="aw-card-content">
+              <p class="aw-eyebrow mb-2">01 · 3D tisk</p>
+              <h3 class="title is-4">{text.heatSetTitle}</h3>
+              <p>{text.heatSetSummary}</p>
+              <span class="button is-primary mt-4">{text.openTool}</span>
+            </div>
+          </a>
+        </div>
+        <div class="column is-6">
+          <div class="box aw-card aw-tool-card aw-tool-coming">
+            <div class="aw-card-content">
+              <p class="aw-eyebrow mb-2">02 · 3D tisk</p>
+              <h3 class="title is-4">{text.comingSoon}</h3>
+              <p>{text.description}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

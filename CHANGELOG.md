@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- CNC Kitchen metric and UN insert tables, Ruthex/Voron/standard profile controls, orientation-aware wall and perimeter guidance, a single dimensioned split-section SVG, clickable minimum markers and copyable design URLs for the heat-set assistant.
+- Bilingual engineering tools hub and a responsive heat-set insert hole assistant with live profile geometry, design checks, and shareable parameters.
 - Václav's team profile and localized author bylines, including multi-author avatar stacks.
 - A team avatar for articles attributed to 3DTweet team.
 - YouTube channel links and email icons in the bilingual footer and contact page.

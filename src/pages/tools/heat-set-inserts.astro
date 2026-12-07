@@ -1,0 +1,18 @@
+---
+import HeatSetInsertCalculator from '../../components/tools/HeatSetInsertCalculator.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ui } from '../../i18n/ui';
+
+const text = ui.en.heatSet;
+---
+
+<BaseLayout title={text.title} description={text.description}>
+  <header class="hero aw-hero">
+    <div class="hero-body container">
+      <p class="aw-eyebrow mb-2">{text.eyebrow}</p>
+      <h1 class="title aw-display">{text.title}</h1>
+      <p class="subtitle aw-hero-lead mt-3">{text.description}</p>
+    </div>
+  </header>
+  <HeatSetInsertCalculator />
+</BaseLayout>

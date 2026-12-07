@@ -1,0 +1,215 @@
+---
+import { getLocale } from '../../i18n/utils';
+import { ui } from '../../i18n/ui';
+import { threadCatalog } from '../../data/heatSetInserts';
+
+const locale = getLocale(Astro.currentLocale);
+const text = ui[locale].heatSet;
+const metricThreads = threadCatalog.filter((thread) => thread.family === 'metric');
+const imperialThreads = threadCatalog.filter((thread) => thread.family === 'imperial');
+---
+
+<section class="section aw-tool-section">
+  <div class="container">
+    <div class="aw-tool-grid" data-heat-set-calculator data-locale={locale}>
+      <div class="box aw-card aw-tool-controls">
+        <h2 class="title is-4">{text.controls}</h2>
+
+        <fieldset class="aw-tool-field">
+          <legend>{text.units}</legend>
+          <div class="aw-tool-segment" role="group" aria-label={text.units}>
+            <button type="button" data-unit="mm" aria-pressed="true">mm</button>
+            <button type="button" data-unit="inch" aria-pressed="false">inch</button>
+          </div>
+        </fieldset>
+
+        <div class="aw-tool-field">
+          <label for="insert-thread">{text.thread}</label>
+          <select id="insert-thread" data-thread>
+            <optgroup label={text.metricGroup}>
+              {metricThreads.map((thread) => <option value={thread.id}>{thread.label}</option>)}
+            </optgroup>
+            <optgroup label={text.imperialGroup}>
+              {imperialThreads.map((thread) => <option value={thread.id}>{thread.label}</option>)}
+            </optgroup>
+          </select>
+        </div>
+
+        <fieldset class="aw-tool-field">
+          <legend>{text.insertProfile}</legend>
+          <div class="aw-tool-segment" role="group" aria-label={text.insertProfile}>
+            <button type="button" data-insert-style="ruthex" aria-pressed="true">{text.ruthexProfile}</button>
+            <button type="button" data-insert-style="voron" aria-pressed="false">{text.voronProfile}</button>
+            <button type="button" data-insert-style="standard" aria-pressed="false">{text.standardProfile}</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="aw-tool-field">
+          <legend>{text.load}</legend>
+          <div class="aw-tool-segment" role="group" aria-label={text.load}>
+            <button type="button" data-load="low" aria-pressed="false">{text.low}</button>
+            <button type="button" data-load="medium" aria-pressed="true">{text.medium}</button>
+            <button type="button" data-load="high" aria-pressed="false">{text.high}</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="aw-tool-field">
+          <legend>{text.orientation}</legend>
+          <div class="aw-tool-segment" role="group" aria-label={text.orientation}>
+            <button type="button" data-orientation="0" aria-pressed="true">0°</button>
+            <button type="button" data-orientation="45" aria-pressed="false">45°</button>
+            <button type="button" data-orientation="90" aria-pressed="false">90°</button>
+          </div>
+        </fieldset>
+
+        <div class="aw-tool-field">
+          <label for="insert-material">{text.material}</label>
+          <select id="insert-material" data-material>
+            <option value="PLA">PLA</option>
+            <option value="PETG">PETG</option>
+            <option value="ASA/ABS">ASA / ABS</option>
+            <option value="PA-CF">PA-CF</option>
+          </select>
+        </div>
+
+        <div class="aw-tool-field">
+          <label for="edge-distance-number">{text.edgeDistance}</label>
+          <div class="aw-tool-number-row">
+            <div class="aw-tool-range-control">
+              <input id="edge-distance-range" type="range" min="0" max="40" step="0.1" value="6" data-range="edge" aria-label={`${text.edgeDistance} (mm)`} />
+              <button type="button" class="aw-tool-min-marker" data-min-marker="edge" style="left: 50%">
+                <span data-min-label="edge"></span>
+              </button>
+            </div>
+            <div class="aw-tool-number">
+              <input id="edge-distance-number" type="number" min="0" max="40" step="0.1" value="6" data-number="edge" inputmode="decimal" />
+              <span data-unit-label></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="aw-tool-field">
+          <label for="part-thickness-number">{text.partThickness}</label>
+          <div class="aw-tool-number-row">
+            <div class="aw-tool-range-control">
+              <input id="part-thickness-range" type="range" min="0" max="40" step="0.1" value="12" data-range="thickness" aria-label={`${text.partThickness} (mm)`} />
+              <button type="button" class="aw-tool-min-marker" data-min-marker="thickness" style="left: 50%">
+                <span data-min-label="thickness"></span>
+              </button>
+            </div>
+            <div class="aw-tool-number">
+              <input id="part-thickness-number" type="number" min="0" max="40" step="0.1" value="12" data-number="thickness" inputmode="decimal" />
+              <span data-unit-label></span>
+            </div>
+          </div>
+        </div>
+
+        <p class="aw-tool-orientation-note" data-output="orientationNote" aria-live="polite"></p>
+      </div>
+
+      <div class="aw-tool-results">
+        <figure class="box aw-tool-diagram aw-tool-engineering-drawing">
+          <figcaption>{text.drawingTitle}</figcaption>
+          <p class="aw-tool-profile-note" data-profile-note></p>
+          <svg viewBox="0 0 920 760" role="img" aria-labelledby="heat-drawing-title heat-drawing-desc">
+            <title id="heat-drawing-title">{text.drawingTitle}</title>
+            <desc id="heat-drawing-desc">{text.drawingDescription}</desc>
+            <defs>
+              <pattern id="heat-layer-hatch" width="9" height="9" patternUnits="userSpaceOnUse">
+                <path d="M 0 0 H 8" class="aw-tool-svg-hatch-line" />
+              </pattern>
+              <pattern id="heat-insert-hatch" width="8" height="8" patternUnits="userSpaceOnUse">
+                <path d="M -2 8 L 8 -2 M 2 10 L 10 2" class="aw-tool-svg-insert-hatch-line" />
+              </pattern>
+              <marker id="heat-dimension-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--aw-muted)" />
+              </marker>
+              <marker id="heat-insertion-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--aw-accent)" />
+              </marker>
+            </defs>
+
+            <text class="aw-tool-svg-heading" data-svg="insert-heading" x="145" y="42">{text.insertSection}</text>
+            <text class="aw-tool-svg-note" data-svg="orientation-label" x="780" y="42" text-anchor="end"></text>
+            <line class="aw-tool-svg-axis" data-svg="center-axis" />
+            <path class="aw-tool-svg-insert-cutaway" data-svg="insert-left" />
+            <path class="aw-tool-svg-insert-body" data-svg="insert-right" />
+            <path class="aw-tool-svg-insert-bore" data-svg="insert-bore" />
+            <path class="aw-tool-svg-thread-detail" data-svg="insert-thread-lines" />
+            <path class="aw-tool-svg-knurl-detail" data-svg="insert-knurl-lines" />
+
+            <line class="aw-tool-svg-extension" data-svg="insert-diameter-extension-left" />
+            <line class="aw-tool-svg-extension" data-svg="insert-diameter-extension-right" />
+            <line class="aw-tool-svg-dimension" data-svg="insert-diameter-dimension" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
+            <text class="aw-tool-svg-label" data-svg="insert-diameter-label" text-anchor="middle"></text>
+            <line class="aw-tool-svg-dimension" data-svg="insert-length-dimension" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
+            <text class="aw-tool-svg-label aw-tool-svg-vertical-label" data-svg="insert-length-label"></text>
+            <text class="aw-tool-svg-label" data-svg="thread-label" text-anchor="end"></text>
+            <line class="aw-tool-svg-insertion-arrow" data-svg="insertion-arrow" marker-end="url(#heat-insertion-arrow)" />
+            <text class="aw-tool-svg-note" data-svg="insertion-label"></text>
+
+            <text class="aw-tool-svg-heading" data-svg="part-heading" x="145" y="385">{text.partSection}</text>
+            <rect class="aw-tool-svg-part" data-svg="section-part" x="145" y="405" height="240" />
+            <rect class="aw-tool-svg-min-wall-zone" data-svg="min-wall-zone" />
+            <path class="aw-tool-svg-cavity" data-svg="section-cavity" />
+            <line class="aw-tool-svg-floor" data-svg="floor" />
+            <line class="aw-tool-svg-part-edge" data-svg="part-edge" />
+            <line class="aw-tool-svg-extension" data-svg="hole-extension-left" />
+            <line class="aw-tool-svg-extension" data-svg="hole-extension-right" />
+            <line class="aw-tool-svg-dimension" data-svg="hole-dimension" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
+            <text class="aw-tool-svg-label" data-svg="hole-label" text-anchor="middle"></text>
+            <line class="aw-tool-svg-dimension" data-svg="depth-dimension" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
+            <text class="aw-tool-svg-label" data-svg="depth-label"></text>
+            <line class="aw-tool-svg-dimension" data-svg="thickness-dimension" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
+            <text class="aw-tool-svg-label aw-tool-svg-vertical-label" data-svg="thickness-label"></text>
+            <line class="aw-tool-svg-extension" data-svg="minimum-wall-boundary" />
+            <line class="aw-tool-svg-dimension" data-svg="wall-dimension" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
+            <text class="aw-tool-svg-label" data-svg="wall-label" text-anchor="middle"></text>
+            <line class="aw-tool-svg-dimension" data-svg="edge-dimension" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
+            <text class="aw-tool-svg-label" data-svg="edge-label" text-anchor="middle"></text>
+            <text class="aw-tool-svg-note" data-svg="minimum-edge-label" text-anchor="middle"></text>
+            <text class="aw-tool-svg-note" data-svg="through-hole-label"></text>
+            <text class="aw-tool-svg-note" data-svg="chamfer-label"></text>
+          </svg>
+        </figure>
+
+        <section class="box aw-card aw-tool-cad" aria-labelledby="heat-cad-heading">
+          <h2 class="title is-4" id="heat-cad-heading">{text.cadHeading}</h2>
+          <div class="aw-tool-metrics">
+            <div><span>{text.insertDimensions}</span><strong data-output="insertDimensions"></strong></div>
+            <div><span>{text.diameter}</span><strong data-output="holeDiameter"></strong></div>
+            <div><span>{text.holeDepth}</span><strong data-output="blindHoleDepth"></strong></div>
+            <div><span>{text.chamfer}</span><strong data-output="chamfer"></strong></div>
+            <div><span>{text.wallAllowance}</span><strong data-output="minimumWall"></strong></div>
+            <div><span>{text.minEdge}</span><strong data-output="minimumEdge"></strong></div>
+            <div><span>{text.minThickness}</span><strong data-output="minimumThickness"></strong></div>
+            <div><span data-metric-label="perimeters">{text.perimetersLabel}</span><strong data-output="perimeters"></strong></div>
+            <div><span>{text.temperature}</span><strong data-output="temperature"></strong></div>
+          </div>
+          <div class="aw-tool-status" data-status role="status" aria-live="polite">
+            <strong data-output="statusTitle"></strong>
+            <p data-output="edgeMessage"></p>
+            <p data-output="bottomMessage"></p>
+          </div>
+          <p class="aw-tool-note">{text.methodology}</p>
+          <div class="aw-tool-copy-row">
+            <button type="button" class="button is-primary" data-copy>{text.copyUrl}</button>
+            <span data-copy-feedback role="status" aria-live="polite"></span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <aside class="aw-tool-methodology">
+      <h2 class="title is-4">{text.methodologyTitle}</h2>
+      <p>{text.wallNote}</p>
+      <p>{text.orientationMethod}</p>
+      <p>{text.temperatureNote}</p>
+      <p><a href="https://www.cnckitchen.com/s/CNCKitchen_Heat-Set-Insert-Dimensions-and-Design-Guidelines.pdf" target="_blank" rel="noreferrer">{text.guidelineSource}</a></p>
+    </aside>
+  </div>
+</section>
+
+<script>
+  import '../../scripts/heat-set-calculator';
+</script>
