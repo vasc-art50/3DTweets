@@ -58,6 +58,8 @@
   --aw-ink-raised: #1a222b;
   --aw-bg: var(--bulma-body-background-color);
   --aw-ink-muted: var(--aw-muted);
+  --aw-surface: var(--aw-ink-soft);
+  --aw-surface-raised: var(--aw-ink-raised);
   --aw-media-backdrop-tone: brightness(0.75);
   --aw-media-backdrop-opacity: 1;
   --aw-accent: #ff6b35;
@@ -891,19 +893,35 @@ $aw-section-inline-padding-mobile: 1.25rem;
 /* --------------------------- Engineering tools ------------------------- */
 
   .aw-tool-section {
-    padding-block: clamp(2rem, 5vw, 4rem);
+    padding-block: 0.6rem;
   }
 
   .aw-tool-grid {
     display: grid;
-    grid-template-columns: minmax(16rem, 0.72fr) minmax(0, 1.5fr);
+    grid-template-columns: minmax(17rem, 0.72fr) minmax(0, 1.55fr);
     align-items: start;
-    gap: 1.25rem;
+    gap: 0.75rem;
+  }
+
+  .aw-tool-inputs {
+    display: grid;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+
+  .aw-tool-cad {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .aw-tool-cad > .title {
+    margin-bottom: 0.45rem;
+    font-size: 1rem;
   }
 
   .aw-tool-controls,
   .aw-tool-cad {
-    padding: clamp(1rem, 2vw, 1.5rem);
+    padding: 0.75rem;
   }
 
   .aw-tool-controls > .title,
@@ -911,9 +929,29 @@ $aw-section-inline-padding-mobile: 1.25rem;
     color: var(--aw-text);
   }
 
+  .aw-tool-controls {
+    display: block;
+  }
+
+  .aw-tool-controls > .title {
+    margin-bottom: 0.55rem;
+    font-size: 1.05rem;
+  }
+
+  .aw-tool-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 0.5rem 0.65rem;
+  }
+
+  .aw-tool-form-wide {
+    grid-column: 1 / -1;
+  }
+
   .aw-tool-field {
     min-width: 0;
-    margin: 0 0 1.25rem;
+    margin: 0;
     padding: 0;
     border: 0;
   }
@@ -921,9 +959,9 @@ $aw-section-inline-padding-mobile: 1.25rem;
   .aw-tool-field > label,
   .aw-tool-field > legend {
     display: block;
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.25rem;
     color: var(--aw-text);
-    font-size: 0.9rem;
+    font-size: 0.78rem;
     font-weight: 600;
   }
 
@@ -938,27 +976,101 @@ $aw-section-inline-padding-mobile: 1.25rem;
 
   .aw-tool-field select {
     width: 100%;
-    min-height: 2.6rem;
-    padding: 0.4rem 0.65rem;
+    min-height: 2.2rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.82rem;
+  }
+
+  .aw-tool-field-hint {
+    margin: 0.2rem 0 0;
+    color: var(--aw-ink-muted);
+    font-size: 0.68rem;
+  }
+
+  .aw-tool-profile-card,
+  .aw-tool-guide {
+    margin: 0.55rem 0 0;
+    padding: 0.55rem 0.65rem;
+    color: var(--aw-text);
+    background: var(--aw-surface);
+    border: 1px solid var(--aw-border);
+    border-radius: 0.5rem;
+  }
+
+  .aw-tool-profile-card h3 {
+    margin: 0 0 0.2rem;
+    color: var(--aw-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .aw-tool-profile-card p,
+  .aw-tool-profile-card dd,
+  .aw-tool-guide p {
+    margin: 0;
+    color: var(--aw-ink-muted);
+    font-size: 0.7rem;
+    line-height: 1.35;
+  }
+
+  .aw-tool-profile-card dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin: 0.45rem 0 0;
+  }
+
+  .aw-tool-profile-details {
+    margin-top: 0.35rem;
+  }
+
+  .aw-tool-profile-details summary {
+    color: var(--aw-accent);
+    cursor: pointer;
+    font-size: 0.66rem;
+    font-weight: 700;
+  }
+
+  .aw-tool-profile-card dt {
+    margin-bottom: 0.08rem;
+    color: var(--aw-text);
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+
+  .aw-tool-guide {
+    padding: 0.4rem 0.6rem;
+  }
+
+  .aw-tool-guide summary {
+    color: var(--aw-accent);
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .aw-tool-guide p {
+    margin-top: 0.4rem;
   }
 
   .aw-tool-pills,
   .aw-tool-segment {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
   }
 
   .aw-tool-pill,
   .aw-tool-segment button {
-    min-height: 2.35rem;
-    padding: 0.4rem 0.7rem;
+    min-height: 1.95rem;
+    padding: 0.25rem 0.5rem;
     color: var(--aw-text);
     background: var(--aw-ink-soft);
     border: 1px solid var(--aw-border);
     border-radius: 999px;
     cursor: pointer;
     font: inherit;
+    font-size: 0.78rem;
   }
 
   .aw-tool-pill[aria-pressed='true'],
@@ -976,18 +1088,6 @@ $aw-section-inline-padding-mobile: 1.25rem;
     outline-offset: 2px;
   }
 
-  .aw-tool-number-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 6.5rem;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .aw-tool-number-row input[type='range'] {
-    width: 100%;
-    accent-color: var(--aw-accent);
-  }
-
   .aw-tool-number {
     display: flex;
     align-items: center;
@@ -998,33 +1098,179 @@ $aw-section-inline-padding-mobile: 1.25rem;
 
   .aw-tool-number input {
     width: 100%;
-    min-height: 2.35rem;
-    padding: 0.35rem 0.45rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.35rem;
     font: inherit;
+    font-size: 0.78rem;
   }
 
   .aw-tool-results {
     display: grid;
-    gap: 1rem;
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  .aw-tool-output-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+    align-items: stretch;
+    gap: 0.55rem;
     min-width: 0;
   }
 
   .aw-tool-diagram {
+    position: relative;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     margin: 0;
-    padding: 0.85rem;
+    padding: 0.6rem;
     color: var(--aw-text);
-    background: var(--aw-ink-raised);
+    background: var(--aw-surface-raised);
     border: 1px solid var(--aw-border);
     border-radius: 0.75rem;
   }
 
   .aw-tool-diagram figcaption {
-    min-height: 2.5rem;
-    margin-bottom: 0.45rem;
+    min-height: 2.65rem;
+    margin: 0 11.5rem 0.25rem 0;
     color: var(--aw-text);
-    font-size: 0.875rem;
+    font-size: 0.75rem;
     font-weight: 700;
+  }
+
+  .aw-tool-orientation-control {
+    position: absolute;
+    z-index: 1;
+    top: 0.45rem;
+    right: 0.45rem;
+    display: flex;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    background: var(--aw-surface);
+    border: 1px solid var(--aw-border);
+    border-radius: 0.5rem;
+  }
+
+  .aw-tool-orientation-control button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 3rem;
+    padding: 0.2rem 0.35rem;
+    color: var(--aw-ink-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 0.35rem;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.65rem;
+    line-height: 1.1;
+  }
+
+  .aw-tool-orientation-control button[aria-pressed='true'] {
+    color: var(--aw-on-accent);
+    background: var(--aw-accent);
+    border-color: var(--aw-accent);
+  }
+
+  .aw-tool-orientation-control button:focus-visible {
+    outline: 2px solid var(--aw-accent);
+    outline-offset: 2px;
+  }
+
+  .aw-tool-engineering-drawing .aw-tool-orientation-control svg {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    overflow: visible;
+  }
+
+  .aw-tool-orientation-control .orient-part {
+    fill: color-mix(in srgb, var(--aw-surface-raised) 88%, transparent);
+    stroke: var(--aw-ink);
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+  }
+
+  .aw-tool-orientation-control .orient-hole {
+    fill: var(--aw-surface);
+    stroke: var(--aw-ink);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+
+  .aw-tool-orientation-control .orient-layers,
+  .aw-tool-orientation-control .orient-axis {
+    fill: none;
+    stroke-linecap: round;
+  }
+
+  .aw-tool-orientation-control .orient-layers {
+    stroke: var(--aw-ink-muted);
+    stroke-width: 2.5;
+  }
+
+  .aw-tool-orientation-control .orient-axis {
+    stroke: var(--aw-ink-muted);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 2;
+  }
+
+  .aw-tool-orientation-control .orient-insert {
+    fill: color-mix(in srgb, var(--aw-accent) 16%, transparent);
+    stroke: var(--aw-accent);
+    stroke-width: 2.2;
+    stroke-linejoin: round;
+  }
+
+  .aw-tool-orientation-control .orient-knurl {
+    fill: var(--aw-accent);
+    stroke: none;
+    opacity: 0.25;
+  }
+
+  .aw-tool-orientation-control .orient-arrow {
+    fill: var(--aw-accent);
+    stroke: none;
+  }
+
+  .aw-tool-orientation-control button[aria-pressed='true'] .orient-part {
+    fill: color-mix(in srgb, currentColor 14%, transparent);
+    stroke: currentColor;
+    opacity: 0.92;
+  }
+
+  .aw-tool-orientation-control button[aria-pressed='true'] .orient-hole {
+    fill: var(--aw-ink);
+    stroke: currentColor;
+  }
+
+  .aw-tool-orientation-control button[aria-pressed='true'] svg {
+    color: #fff;
+  }
+
+  .aw-tool-orientation-control button[aria-pressed='true'] .orient-layers,
+  .aw-tool-orientation-control button[aria-pressed='true'] .orient-axis {
+    stroke: currentColor;
+    opacity: 0.65;
+  }
+
+  .aw-tool-orientation-control button[aria-pressed='true'] .orient-insert {
+    fill: currentColor;
+    stroke: currentColor;
+    opacity: 1;
+  }
+
+  .aw-tool-orientation-control button[aria-pressed='true'] .orient-knurl {
+    fill: currentColor;
+    opacity: 0.65;
+  }
+
+  .aw-tool-orientation-control button[aria-pressed='true'] .orient-arrow {
+    fill: currentColor;
+    opacity: 1;
   }
 
   .aw-tool-profile-note {
@@ -1038,19 +1284,19 @@ $aw-section-inline-padding-mobile: 1.25rem;
     display: block;
     width: 100%;
     height: auto;
-    overflow: visible;
+    overflow: hidden;
     color: var(--aw-text);
   }
 
   .aw-tool-svg-part {
     fill: var(--aw-ink-soft);
-    stroke: var(--aw-border);
+    stroke: var(--aw-ink);
     stroke-width: 1.5;
   }
 
   .aw-tool-svg-cavity {
-    fill: var(--aw-ink);
-    stroke: var(--aw-accent);
+    fill: var(--aw-surface-raised);
+    stroke: var(--aw-ink);
     stroke-width: 1.5;
   }
 
@@ -1061,13 +1307,13 @@ $aw-section-inline-padding-mobile: 1.25rem;
   }
 
   .aw-tool-svg-dimension {
-    stroke: var(--aw-muted);
+    stroke: var(--aw-ink-muted);
     stroke-width: 1;
   }
 
   .aw-tool-svg-label,
   .aw-tool-svg-note {
-    fill: var(--aw-text);
+    fill: var(--aw-ink-muted);
     font-family: var(--bulma-family-primary);
     font-size: 16px;
   }
@@ -1125,34 +1371,43 @@ $aw-section-inline-padding-mobile: 1.25rem;
 
   .aw-tool-metrics {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-
-  .aw-tool-metrics > div {
-    display: grid;
-    gap: 0.2rem;
-    min-width: 0;
-    padding: 0.7rem;
-    background: var(--aw-ink-soft);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    overflow: hidden;
     border: 1px solid var(--aw-border);
     border-radius: 0.5rem;
   }
 
+  .aw-tool-metrics > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.4rem;
+    min-width: 0;
+    padding: 0.34rem 0.5rem;
+    background: var(--aw-surface);
+    border-bottom: 1px solid var(--aw-border);
+  }
+
+  .aw-tool-metrics > div:last-child {
+    border-bottom: 0;
+  }
+
   .aw-tool-metrics span {
-    color: var(--aw-muted);
-    font-size: 0.78rem;
+    color: var(--aw-ink-muted);
+    font-size: 0.68rem;
   }
 
   .aw-tool-metrics strong {
     color: var(--aw-text);
-    font-size: 0.95rem;
+    font-size: 0.78rem;
     overflow-wrap: anywhere;
+    text-align: right;
   }
 
   .aw-tool-status {
-    margin-top: 1rem;
-    padding: 0.9rem 1rem;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.65rem;
     color: var(--aw-text);
     background: var(--aw-ink-soft);
     border: 1px solid var(--aw-border);
@@ -1169,27 +1424,41 @@ $aw-section-inline-padding-mobile: 1.25rem;
   }
 
   .aw-tool-status p {
-    margin: 0.35rem 0 0;
+    margin: 0.2rem 0 0;
     color: var(--aw-muted);
-    font-size: 0.88rem;
+    font-size: 0.72rem;
   }
 
-  .aw-tool-note,
   .aw-tool-methodology {
     color: var(--aw-muted);
-    font-size: 0.88rem;
+    font-size: 0.78rem;
   }
 
-  .aw-tool-note {
-    margin-top: 0.85rem;
+  .aw-tool-methodology {
+    max-width: 60rem;
+    margin: 0.65rem auto 0;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--aw-border);
+    border-radius: 0.5rem;
+  }
+
+  .aw-tool-methodology summary {
+    color: var(--aw-text);
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .aw-tool-methodology p {
+    margin-top: 0.45rem;
   }
 
   .aw-tool-copy-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
-    margin-top: 1rem;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.55rem;
   }
 
   .aw-tool-copy-row [data-copy-feedback] {
@@ -1199,10 +1468,11 @@ $aw-section-inline-padding-mobile: 1.25rem;
 
   .aw-tool-methodology {
     max-width: 60rem;
-    margin: 2.5rem auto 0;
+    margin: 0.65rem auto 0;
   }
 
   .aw-tool-methodology .title {
+    margin: 0;
     color: var(--aw-text);
   }
 
@@ -1233,51 +1503,46 @@ $aw-section-inline-padding-mobile: 1.25rem;
     }
   }
 
-  @media screen and (max-width: 639px) {
-    .aw-tool-diagram figcaption {
-      min-height: 0;
+  @media screen and (min-width: 1024px) {
+    .aw-tool-section {
+      padding-block: 0.25rem;
     }
   }
 
-  @media screen and (max-width: 359px) {
-    .aw-tool-number-row {
-      grid-template-columns: minmax(0, 1fr) 5.75rem;
-      gap: 0.45rem;
+  @media screen and (max-width: 1199px) {
+    .aw-tool-output-grid {
+      grid-template-columns: minmax(0, 1.1fr) minmax(16rem, 0.9fr);
     }
+  }
 
-    .aw-tool-metrics {
+  @media screen and (max-width: 767px) {
+    .aw-tool-output-grid {
       grid-template-columns: minmax(0, 1fr);
     }
-  }
 
-  .aw-tool-range-control {
-    position: relative;
-    min-width: 0;
-    padding-bottom: 1.8rem;
-  }
-
-  .aw-tool-range-control input[type='range'] {
-    display: block;
-    width: 100%;
-    margin: 0.65rem 0 0;
-    accent-color: var(--aw-accent);
+    .aw-tool-diagram figcaption {
+      min-height: 2.65rem;
+      margin-right: 12.5rem;
+    }
   }
 
   .aw-tool-min-marker {
-    position: absolute;
-    bottom: 0;
-    transform: translateX(-50%);
+    display: inline-flex;
+    justify-self: start;
+    align-items: center;
     max-width: 100%;
-    padding: 0.1rem 0.3rem;
+    padding: 0.15rem 0.55rem;
     color: var(--aw-accent);
     background: var(--aw-ink-raised);
     border: 1px solid var(--aw-accent);
-    border-radius: 0.3rem;
+    border-radius: 999px;
     cursor: pointer;
     font: inherit;
     font-size: 0.68rem;
     line-height: 1.25;
-    white-space: nowrap;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .aw-tool-min-marker:focus-visible {
@@ -1285,50 +1550,54 @@ $aw-section-inline-padding-mobile: 1.25rem;
     outline-offset: 2px;
   }
 
-  .aw-tool-min-marker::before {
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    height: 0.45rem;
-    border-left: 1px solid var(--aw-accent);
-    content: '';
-  }
-
-  .aw-tool-orientation-note {
-    margin: 0.25rem 0 0;
-    padding: 0.7rem;
-    color: var(--aw-muted);
-    background: var(--aw-ink-soft);
-    border-left: 3px solid var(--aw-accent);
-    border-radius: 0.35rem;
-    font-size: 0.82rem;
-  }
-
   .aw-tool-engineering-drawing {
+    height: 100%;
     overflow: hidden;
   }
 
   .aw-tool-engineering-drawing svg {
-    max-height: none;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 31rem;
     color: var(--aw-text);
   }
 
-  .aw-tool-engineering-drawing .aw-tool-svg-part {
-    fill: url(#heat-layer-hatch);
+  .aw-tool-part-check {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0.5rem 0.65rem;
+    padding: 0.75rem;
+  }
+
+  .aw-tool-part-check > .title {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .aw-tool-part-check .aw-tool-number {
+    min-width: 0;
+  }
+
+  .aw-tool-part-check .aw-tool-number input {
+    flex: 1;
   }
 
   .aw-tool-svg-cavity {
-    fill: var(--aw-ink-raised);
+    fill: var(--aw-surface-raised);
   }
 
   .aw-tool-svg-insert-cutaway {
-    fill: url(#heat-insert-hatch);
+    fill: url(#hsi-calc-hatch-insert);
     stroke: var(--aw-accent);
     stroke-width: 1.6;
   }
 
   .aw-tool-svg-insert-body {
-    fill: color-mix(in srgb, var(--aw-accent) 16%, var(--aw-ink-raised));
+    fill: color-mix(in srgb, var(--aw-accent) 16%, transparent);
     stroke: var(--aw-accent);
     stroke-width: 2;
   }
@@ -1340,7 +1609,10 @@ $aw-section-inline-padding-mobile: 1.25rem;
   }
 
   .aw-tool-svg-thread-detail,
-  .aw-tool-svg-knurl-detail {
+  .aw-tool-svg-knurl-detail,
+  .aw-tool-svg-slot,
+  .aw-tool-svg-knurl-band,
+  .aw-tool-svg-groove {
     fill: none;
     stroke: var(--aw-accent);
     stroke-linecap: round;
@@ -1351,6 +1623,33 @@ $aw-section-inline-padding-mobile: 1.25rem;
 
   .aw-tool-svg-knurl-detail {
     stroke-width: 2;
+  }
+
+  .aw-tool-svg-knurl-band {
+    stroke-width: 1.2;
+  }
+
+  .aw-tool-svg-groove {
+    stroke-width: 2;
+  }
+
+  .aw-tool-svg-guide {
+    fill: none;
+    stroke: var(--aw-border);
+    stroke-dasharray: 3 4;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .aw-tool-svg-d2-pill {
+    fill: var(--aw-accent);
+  }
+
+  .aw-tool-svg-pill-label {
+    fill: #fff;
+    font-family: var(--bulma-family-primary);
+    font-size: 13px;
+    font-weight: 700;
   }
 
   .aw-tool-svg-min-wall-zone {
@@ -1378,7 +1677,7 @@ $aw-section-inline-padding-mobile: 1.25rem;
   .aw-tool-svg-note {
     fill: var(--aw-text);
     font-family: var(--bulma-family-primary);
-    font-size: 20px;
+    font-size: 16px;
     paint-order: stroke;
     stroke: var(--aw-ink-raised);
     stroke-linejoin: round;
@@ -1386,8 +1685,8 @@ $aw-section-inline-padding-mobile: 1.25rem;
   }
 
   .aw-tool-svg-note {
-    fill: var(--aw-muted);
-    font-size: 17px;
+    fill: var(--aw-ink-muted);
+    font-size: 14px;
   }
 
   .aw-tool-svg-dimension,
@@ -1396,7 +1695,7 @@ $aw-section-inline-padding-mobile: 1.25rem;
   .aw-tool-svg-part-edge,
   .aw-tool-svg-insertion-arrow {
     fill: none;
-    stroke: var(--aw-muted);
+    stroke: var(--aw-ink-muted);
     stroke-width: 1.5;
     vector-effect: non-scaling-stroke;
   }
@@ -1407,19 +1706,19 @@ $aw-section-inline-padding-mobile: 1.25rem;
   }
 
   .aw-tool-svg-axis {
-    stroke: var(--aw-muted);
+    stroke: var(--aw-ink-muted);
     stroke-dasharray: 8 5 2 5;
     stroke-width: 1;
   }
 
   .aw-tool-svg-insertion-arrow {
-    stroke: var(--aw-accent);
-    stroke-width: 2;
+    fill: var(--aw-accent);
+    stroke: none;
   }
 
   .aw-tool-svg-hatch-line {
     fill: none;
-    stroke: var(--aw-border);
+    stroke: var(--aw-ink-muted);
     stroke-width: 1;
   }
 

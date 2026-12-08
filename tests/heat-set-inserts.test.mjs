@@ -5,6 +5,9 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 const source = await readFile(new URL('../src/data/heatSetInserts.ts', import.meta.url), 'utf8');
+const component = await readFile(new URL('../src/components/tools/HeatSetInsertCalculator.astro', import.meta.url), 'utf8');
+const calculator = await readFile(new URL('../src/scripts/heat-set-calculator.ts', import.meta.url), 'utf8');
+const styles = await readFile(new URL('../src/assets/styles/main.scss', import.meta.url), 'utf8');
 const script = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
 }).outputText;
@@ -63,14 +66,37 @@ test('contains the complete CNC Kitchen metric and UN dimension tables', () => {
   assert.equal(threadCatalog.length, 26);
 });
 
-test('converts displayed units and rounds slider minima up to the active step', () => {
+test('converts displayed units and rounds minimum values up to the active step', () => {
   assert.equal(fromMillimeters(25.4, 'inch'), 1);
   assert.equal(toMillimeters(1, 'inch'), 25.4);
+  assert.equal(fromMillimeters(toMillimeters(2.5, 'inch'), 'inch'), 2.5);
+  assert.equal(toMillimeters(fromMillimeters(63.5, 'inch'), 'inch'), 63.5);
   assert.equal(unitStep('mm'), 0.1);
   assert.equal(unitStep('inch'), 0.005);
   assert.equal(snapMillimetersToUnitStep(3.095, 'mm', 'up'), 3.1);
   assert.equal(snapMillimetersToUnitStep(3.095, 'inch', 'up'), 3.175);
   assert.equal(fromMillimeters(snapMillimetersToUnitStep(3.095, 'inch', 'up'), 'inch'), 0.125);
+});
+
+test('uses number-only part checks and accessible icon-and-angle orientation controls', () => {
+  assert.doesNotMatch(component, /type="range"|data-range=/);
+  assert.doesNotMatch(styles, /\.aw-tool-range-control|input\[type=['"]range['"]\]/);
+  assert.equal((component.match(/data-min-marker=/g) ?? []).length, 2);
+
+  for (const angle of ['0', '45', '90']) {
+    const button = component.match(
+      new RegExp(`<button[^>]*data-orientation="${angle}"[^>]*>([\\s\\S]*?)<\\/button>`),
+    );
+    assert.ok(button, `has an orientation button for ${angle} degrees`);
+    assert.match(button[0], /aria-label=/);
+    assert.match(button[0], /\stitle=/);
+    assert.match(button[1], /viewBox="0 0 64 64"/);
+    for (const iconClass of ['orient-part', 'orient-layers', 'orient-axis', 'orient-insert', 'orient-arrow']) {
+      assert.match(button[1], new RegExp(`class="[^"]*\\b${iconClass}\\b[^"]*"`));
+    }
+    assert.match(button[1], new RegExp(`<span>${angle}°<\\/span>`));
+    assert.doesNotMatch(button[1], /<small/);
+  }
 });
 
 test('scales the CNC baseline wall by load and print orientation', () => {
@@ -97,35 +123,82 @@ test('scales the CNC baseline wall by load and print orientation', () => {
   );
 });
 
-test('defines distinct Ruthex, Voron, and standard insert geometries', () => {
-  assert.deepEqual(Array.from(Object.keys(insertStyles)), ['ruthex', 'voron', 'standard']);
-  assert.equal(insertStyles.ruthex.knurlBands, 2);
-  assert.equal(insertStyles.ruthex.hasPilotTip, true);
-  assert.equal(insertStyles.ruthex.hasCenterGroove, true);
-  assert.equal(insertStyles.ruthex.pilotDiameterRatio, 0.92);
-  assert.equal(insertStyles.voron.knurlBands, 2);
-  assert.equal(insertStyles.voron.hasPilotTip, false);
-  assert.equal(insertStyles.voron.hasCenterGroove, true);
-  assert.equal(insertStyles.standard.knurlBands, 1);
-  assert.equal(insertStyles.standard.hasPilotTip, false);
-  assert.equal(insertStyles.standard.hasCenterGroove, false);
-  assert.ok(insertStyles.ruthex.note.en && insertStyles.ruthex.note.cs);
-  assert.ok(insertStyles.voron.note.en && insertStyles.voron.note.cs);
-  assert.ok(insertStyles.standard.note.en && insertStyles.standard.note.cs);
+test('defines all ten documented insert archetypes with localized design guidance', () => {
+  const expectedProfiles = [
+    '01_standard_dual_knurl',
+    '02_short_single_knurl',
+    '03_flanged_headed',
+    '04_long_triple_knurl',
+    '05_tapered_stepped',
+    '06_voron_spec',
+    '07_dual_knurl_smooth_pilot',
+    '08_blind_closed_end',
+    '09_press_fit_slotted',
+    '10_symmetrical_double_ended',
+  ];
+  assert.deepEqual(Array.from(Object.keys(insertStyles)), expectedProfiles);
+  for (const id of expectedProfiles) {
+    const profile = insertStyles[id];
+    assert.equal(profile.id, id);
+    for (const field of ['name', 'usage', 'advantages', 'cautions']) {
+      assert.ok(profile[field].en, `${id} has English ${field}`);
+      assert.ok(profile[field].cs, `${id} has Czech ${field}`);
+    }
+  }
+  assert.equal(insertStyles['01_standard_dual_knurl'].knurlBands, 2);
+  assert.equal(insertStyles['01_standard_dual_knurl'].hasCenterGroove, true);
+  assert.equal(insertStyles['02_short_single_knurl'].knurlBands, 1);
+  assert.equal(insertStyles['03_flanged_headed'].hasFlange, true);
+  assert.equal(insertStyles['04_long_triple_knurl'].knurlBands, 3);
+  assert.equal(insertStyles['05_tapered_stepped'].isTapered, true);
+  assert.equal(insertStyles['06_voron_spec'].hasPilotTip, true);
+  assert.equal(insertStyles['07_dual_knurl_smooth_pilot'].pilotLengthRatio, 0.25);
+  assert.equal(insertStyles['08_blind_closed_end'].hasClosedEnd, true);
+  assert.equal(insertStyles['09_press_fit_slotted'].isSlotted, true);
+  assert.equal(insertStyles['10_symmetrical_double_ended'].isSymmetrical, true);
+  const expectedHeightTiers = {
+    '01_standard_dual_knurl': 'standard',
+    '02_short_single_knurl': 'short',
+    '03_flanged_headed': 'tall',
+    '04_long_triple_knurl': 'tall',
+    '05_tapered_stepped': 'tall',
+    '06_voron_spec': 'short',
+    '07_dual_knurl_smooth_pilot': 'standard',
+    '08_blind_closed_end': 'standard',
+    '09_press_fit_slotted': 'standard',
+    '10_symmetrical_double_ended': 'standard',
+  };
+  for (const [id, tier] of Object.entries(expectedHeightTiers)) {
+    assert.equal(insertStyles[id].heightTier, tier, `${id} uses the ${tier} drawing tier`);
+  }
 
   const voronThread = threadCatalog.find((thread) => thread.id === 'm3x5x4-voron');
   assert.ok(voronThread);
   assert.equal(voronThread.insertDiameterMm, 5);
   assert.equal(voronThread.holeDiameterMm, 4.4);
 
-  const standardLow = assessDesign(voronThread, 'low', '0', 40, 40, 'standard');
-  const standardMedium = assessDesign(voronThread, 'medium', '0', 40, 40, 'standard');
-  const ruthexHigh = assessDesign(voronThread, 'high', '0', 40, 40, 'ruthex');
-  const standardHigh = assessDesign(voronThread, 'high', '0', 40, 40, 'standard');
+  const standardLow = assessDesign(voronThread, 'low', '0', 40, 40, '02_short_single_knurl');
+  const standardMedium = assessDesign(voronThread, 'medium', '0', 40, 40, '02_short_single_knurl');
+  const ruthexHigh = assessDesign(voronThread, 'high', '0', 40, 40, '01_standard_dual_knurl');
+  const standardHigh = assessDesign(voronThread, 'high', '0', 40, 40, '02_short_single_knurl');
   assert.equal(standardLow.minWallMm, voronThread.minWallMm);
-  assert.equal(standardMedium.minWallMm, voronThread.minWallMm * 1.25 * 1.08);
-  assert.equal(standardHigh.minWallMm, voronThread.minWallMm * 1.5 * 1.18);
-  assert.ok(standardHigh.minWallMm > ruthexHigh.minWallMm);
+  assert.equal(standardMedium.minWallMm, voronThread.minWallMm * 1.25);
+  assert.equal(standardHigh.minWallMm, voronThread.minWallMm * 1.5);
+  assert.equal(standardHigh.minWallMm, ruthexHigh.minWallMm);
+});
+
+test('keeps drawing width independent of thread and selects the insert height tier hatch', () => {
+  for (const patternId of [
+    'hsi-calc-hatch-insert',
+    'hsi-calc-hatch-part-0',
+    'hsi-calc-hatch-part-45',
+    'hsi-calc-hatch-part-90',
+  ]) {
+    assert.match(component, new RegExp(`id="${patternId}"`));
+  }
+  assert.match(calculator, /`0 40 360 \$\{tier\.viewBoxHeight\}`/);
+  assert.match(calculator, /url\(#hsi-calc-hatch-part-\$\{state\.orientation\}\)/);
+  assert.doesNotMatch(calculator, /heat-layer-hatch|heat-insert-hatch|pilotDiameterMm|pilotDimensionRadius/);
 });
 
 test('assesses edge clearance, blind-hole floor, and an intentional through-hole', () => {

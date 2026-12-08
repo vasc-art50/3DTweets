@@ -2,7 +2,9 @@ import {
   assessDesign,
   fromMillimeters,
   getThreadSpec,
+  insertStyleIds,
   insertStyles,
+  threadCatalog,
   insertTemperatures,
   snapMillimetersToUnitStep,
   toMillimeters,
@@ -17,14 +19,16 @@ import { ui } from '../i18n/ui';
 
 const loads: LoadLevel[] = ['low', 'medium', 'high'];
 const materials: InsertMaterial[] = ['PLA', 'PETG', 'ASA/ABS', 'PA-CF'];
-const insertStyleIds: InsertStyle[] = ['ruthex', 'voron', 'standard'];
 const orientations: PrintOrientation[] = ['0', '45', '90'];
 const units: UnitSystem[] = ['mm', 'inch'];
+const threadFamilies = ['all', 'metric', 'M2', 'M2.5', 'M3', 'M4', 'M5', 'M6', 'M8', 'M10', 'imperial'] as const;
+type ThreadFamilyFilter = typeof threadFamilies[number];
 const lengthLimitMm = 30;
 
 interface CalculatorState {
   thread: string;
   insertStyle: InsertStyle;
+  threadFamily: ThreadFamilyFilter;
   load: LoadLevel;
   material: InsertMaterial;
   orientation: PrintOrientation;
@@ -58,16 +62,28 @@ function queryLength(valueMm: number, unit: UnitSystem): string {
   return String(Number(inputLength(valueMm, unit)));
 }
 
-function threadMajorDiameterMm(label: string, fallback: number): number {
-  const designation = label.split(' × ')[0];
-  const metric = designation.match(/^M([\d.]+)/);
-  if (metric) return Number(metric[1]);
-  const fractional = designation.match(/^(\d+)\/(\d+)/);
-  if (fractional) return Number(fractional[1]) / Number(fractional[2]) * 25.4;
-  const gauge = designation.match(/^#(\d+)-/);
-  if (gauge) return (0.06 + 0.013 * Number(gauge[1])) * 25.4;
-  if (designation.startsWith('G1/8')) return 25.4 / 8;
-  return fallback;
+function threadFamily(threadId: string): Exclude<ThreadFamilyFilter, 'all' | 'metric' | 'imperial'> | 'imperial' {
+  const thread = getThreadSpec(threadId);
+  if (!thread) return 'M3';
+  return thread.family === 'imperial'
+    ? 'imperial'
+    : thread.label.split(' × ')[0] as Exclude<ThreadFamilyFilter, 'all' | 'metric' | 'imperial'>;
+}
+
+function threadLengthHint(
+  threadId: string,
+  text: { shortInsert: string; mediumInsert: string; longInsert: string },
+): string {
+  const thread = getThreadSpec(threadId);
+  if (!thread) return '';
+  return thread.lengthMm <= 4 ? text.shortInsert : thread.lengthMm <= 8 ? text.mediumInsert : text.longInsert;
+}
+
+function matchesThreadFamily(threadId: string, family: ThreadFamilyFilter): boolean {
+  const thread = getThreadSpec(threadId);
+  if (!thread || family === 'all') return Boolean(thread);
+  if (family === 'metric' || family === 'imperial') return thread.family === family;
+  return threadFamily(threadId) === family;
 }
 
 function initializeCalculator(): void {
@@ -79,19 +95,22 @@ function initializeCalculator(): void {
   const text = ui[locale].heatSet;
   const params = new URLSearchParams(window.location.search);
   const unit = readEnum(params.get('unit'), units, 'mm');
-  const threadAliases: Record<string, string> = {
-    M2: 'm2x3',
-    'M2.5': 'm2_5x4',
-    'M3-short': 'm3x3',
-    M3: 'm3x5_7',
-    M4: 'm4x8_1',
-    M5: 'm5x9_5',
-    M6: 'm6x12_7',
-  };
   const rawThread = params.get('thread') ?? '';
-  const initialThread = getThreadSpec(rawThread)?.id ?? threadAliases[rawThread] ?? 'm3x5_7';
+  let initialThread = getThreadSpec(rawThread)?.id ?? 'm3x5_7';
   const rawStyle = params.get('profile');
-  const initialStyle = rawStyle === 'generic' ? 'standard' : readEnum(rawStyle, insertStyleIds, 'ruthex');
+  const styleAliases: Record<string, InsertStyle> = {
+    ruthex: '01_standard_dual_knurl',
+    voron: '06_voron_spec',
+    standard: '02_short_single_knurl',
+    generic: '02_short_single_knurl',
+  };
+  const initialStyle = rawStyle && styleAliases[rawStyle]
+    ? styleAliases[rawStyle]
+    : readEnum(rawStyle, insertStyleIds, '01_standard_dual_knurl');
+  const requestedFamily = readEnum(params.get('family'), threadFamilies, 'all');
+  if (!matchesThreadFamily(initialThread, requestedFamily)) {
+    initialThread = threadCatalog.find((thread) => matchesThreadFamily(thread.id, requestedFamily))?.id ?? initialThread;
+  }
   const initialEdge = params.has('edge') ? Number(params.get('edge')) : Number.NaN;
   const thicknessParam = params.get('thick') ?? params.get('thickness');
   const initialThickness = thicknessParam === null ? Number.NaN : Number(thicknessParam);
@@ -104,6 +123,7 @@ function initializeCalculator(): void {
   };
   const state: CalculatorState = {
     thread: initialThread,
+    threadFamily: requestedFamily === 'all' ? threadFamily(initialThread) : requestedFamily,
     insertStyle: initialStyle,
     load: readEnum(params.get('load'), loads, 'medium'),
     material: readEnum(params.get('mat') ?? params.get('material'), materials, 'PLA'),
@@ -142,6 +162,7 @@ function initializeCalculator(): void {
     const url = new URL(window.location.href);
     url.searchParams.set('unit', state.unit);
     url.searchParams.set('thread', state.thread);
+    url.searchParams.set('family', state.threadFamily);
     url.searchParams.set('profile', state.insertStyle);
     url.searchParams.set('load', state.load);
     url.searchParams.set('mat', state.material);
@@ -157,19 +178,15 @@ function initializeCalculator(): void {
     key: 'edge' | 'thickness',
     minimumMm: number,
   ): void => {
-    const range = select<HTMLInputElement>(`[data-range="${key}"]`);
     const marker = select<HTMLButtonElement>(`[data-min-marker="${key}"]`);
     const label = select<HTMLElement>(`[data-min-label="${key}"]`);
-    if (!range || !marker || !label) return;
+    if (!marker || !label) return;
     const displayMinimumMm = snapMillimetersToUnitStep(minimumMm, state.unit, 'up');
-    const minimumValue = fromMillimeters(displayMinimumMm, state.unit);
-    const min = Number(range.min);
-    const max = Number(range.max);
-    const percent = Math.max(0, Math.min(100, ((minimumValue - min) / (max - min)) * 100));
-    marker.style.left = `${percent}%`;
     const formatted = formatLength(displayMinimumMm, state.unit, locale);
     label.textContent = `${text.minimumMarker}: ${formatted}`;
-    marker.setAttribute('aria-label', `${text.setMinimum} ${formatted}`);
+    const accessibleLabel = `${text.setMinimum} ${formatted}`;
+    marker.setAttribute('aria-label', accessibleLabel);
+    marker.title = accessibleLabel;
     marker.dataset.minimumMm = String(displayMinimumMm);
   };
 
@@ -195,6 +212,7 @@ function initializeCalculator(): void {
     root.dataset.bottomStatus = assessment.bottomStatus;
     root.dataset.throughHole = String(assessment.isThroughHole);
     root.dataset.insertStyle = state.insertStyle;
+    root.dataset.threadFamily = state.threadFamily;
 
     setMetric('insertDimensions', `D1 ${format(dimensions.insertOd)} · L ${format(dimensions.length)}`, flash);
     setMetric('holeDiameter', `Ø ${format(dimensions.hole)}`, flash);
@@ -206,7 +224,7 @@ function initializeCalculator(): void {
     setMetric('perimeters', String(assessment.perimeters), flash);
     setMetric('temperature', `${insertTemperatures[state.material]} °C`, flash);
     const perimeterLabel = select<HTMLElement>('[data-metric-label="perimeters"]');
-    if (perimeterLabel) perimeterLabel.textContent = `${text.perimetersLabel} (${formatLength(0.4, state.unit, locale)} ${text.nozzle})`;
+    if (perimeterLabel) perimeterLabel.textContent = text.perimeters;
     setText('statusTitle', text[`status${assessment.overallStatus === 'ok' ? 'Ok' : assessment.overallStatus === 'warning' ? 'Warning' : 'Danger'}`]);
     setText('edgeMessage', text[`edge${assessment.edgeStatus === 'ok' ? 'Ok' : assessment.edgeStatus === 'warning' ? 'Warning' : 'Danger'}`]);
     setText('bottomMessage', assessment.isThroughHole
@@ -217,81 +235,127 @@ function initializeCalculator(): void {
           ? text.bottomWarning
           : text.bottomDanger);
 
-    const scale = 16;
-    const centerX = 460;
-    const insertTop = 95;
-    const insertBottom = insertTop + dimensions.length * scale;
+    const tier = {
+      short: { insertTop: 138, insertBottom: 266, blindHoleBottom: 470, partBottom: 490, viewBoxHeight: 540 },
+      standard: { insertTop: 88, insertBottom: 266, blindHoleBottom: 500, partBottom: 520, viewBoxHeight: 570 },
+      tall: { insertTop: 78, insertBottom: 272, blindHoleBottom: 510, partBottom: 530, viewBoxHeight: 580 },
+    }[profile.heightTier];
+    const centerX = 205;
+    const insertTop = tier.insertTop;
+    const insertBottom = tier.insertBottom;
     const insertHeight = insertBottom - insertTop;
-    const partTop = insertBottom + 165;
-    const partBottom = partTop + Math.max(1, state.thicknessMm * scale);
-    const partLeft = 145;
-    const edgeX = centerX + state.edgeMm * scale;
-    const profileNote = select<HTMLElement>('[data-profile-note]');
-    if (profileNote) profileNote.textContent = profile.note[locale];
-    const insertRadius = dimensions.insertOd / 2 * scale;
-    const holeRadius = dimensions.hole / 2 * scale;
-    const nominalThreadDiameter = threadMajorDiameterMm(thread.label, dimensions.hole * 0.75);
-    const innerRadius = Math.max(8, Math.min(nominalThreadDiameter * scale / 2, insertRadius * 0.68));
-    const knurlHeight = Math.max(1.2, dimensions.insertOd * scale * profile.knurlHeightRatio);
-    const rootRadius = Math.max(innerRadius + 3, insertRadius - knurlHeight);
-    const pilotRadius = (profile.hasPilotTip
-      ? dimensions.hole * profile.pilotDiameterRatio
-      : dimensions.insertOd * profile.pilotDiameterRatio) * scale / 2;
-    const pilotLength = Math.min(insertHeight * profile.pilotLengthRatio, insertHeight * 0.28);
-    const knurlStart = insertTop + insertHeight * 0.12;
-    const knurlEnd = insertBottom - pilotLength - insertHeight * 0.08;
-    const bandWidth = Math.min(insertHeight * profile.bandWidthRatio, (knurlEnd - knurlStart) / profile.knurlBands);
+    const partTop = 335;
+    const partBottom = tier.partBottom;
+    const partLeft = 95;
+    const edgeX = 315;
+    const profileName = select<HTMLElement>('[data-profile-name]');
+    const profileUsage = select<HTMLElement>('[data-profile-usage]');
+    const profileAdvantages = select<HTMLElement>('[data-profile-advantages]');
+    const profileCautions = select<HTMLElement>('[data-profile-cautions]');
+    if (profileName) profileName.textContent = `${profile.id.slice(0, 2)} · ${profile.name[locale]}`;
+    if (profileUsage) profileUsage.textContent = profile.usage[locale];
+    if (profileAdvantages) profileAdvantages.textContent = profile.advantages[locale];
+    if (profileCautions) profileCautions.textContent = profile.cautions[locale];
+    const threadHint = select<HTMLElement>('[data-thread-hint]');
+    if (threadHint) threadHint.textContent = threadLengthHint(thread.id, text);
+    const insertRadius = profile.id === '06_voron_spec' ? 76 : 68;
+    const holeRadius = 64;
+    const innerRadius = 36;
+    const knurlHeight = 8;
+    const rootRadius = insertRadius - knurlHeight;
+    const pilotRadius = profile.id === '06_voron_spec' ? 58 : profile.id === '07_dual_knurl_smooth_pilot' ? 56 : 54;
+    const pilotLength = profile.isSymmetrical
+      ? 0
+      : profile.id === '07_dual_knurl_smooth_pilot'
+        ? 42
+        : profile.hasPilotTip
+          ? profile.heightTier === 'short' ? 26 : 24
+          : 0;
+    const bandCount = profile.id === '06_voron_spec' ? 1 : profile.knurlBands;
+    const topLead = profile.hasFlange || profile.isSymmetrical ? 18 : 8;
+    const bottomLead = profile.isSymmetrical ? 18 : pilotLength;
+    const knurlStart = insertTop + topLead;
+    const knurlEnd = insertBottom - bottomLead;
+    const bandGap = bandCount > 1 && profile.hasCenterGroove ? (bandCount === 3 ? 12 : 14) : 0;
+    const bandWidth = (knurlEnd - knurlStart - bandGap * (bandCount - 1)) / bandCount;
+    const topShoulder = profile.hasFlange
+      ? insertRadius + 8
+      : profile.isSymmetrical
+        ? insertRadius * 0.8
+        : insertRadius;
+    const insertOuterRadius = profile.hasFlange ? insertRadius + 8 : insertRadius;
     const contour: Array<{ y: number; radius: number }> = [
-      { y: insertTop, radius: insertRadius * 0.88 },
-      { y: insertTop + insertHeight * 0.08, radius: rootRadius },
+      { y: knurlStart, radius: profile.hasFlange ? insertRadius : rootRadius },
     ];
-    const bandGap = profile.knurlBands > 1
-      ? (knurlEnd - knurlStart - bandWidth * profile.knurlBands) / (profile.knurlBands - 1)
-      : 0;
-    for (let band = 0; band < profile.knurlBands; band += 1) {
+    const grooveCenters: number[] = [];
+    for (let band = 0; band < bandCount; band += 1) {
       const start = knurlStart + band * (bandWidth + bandGap);
       const end = start + bandWidth;
+      const progress = Math.max(0, Math.min(1, (start + bandWidth / 2 - insertTop) / insertHeight));
+      const radiusFactor = profile.isSymmetrical
+        ? 0.88 + 0.12 * (1 - Math.abs(2 * progress - 1))
+        : profile.isTapered && !profile.isSlotted
+          ? 1 - 0.16 * progress
+          : 1;
+      const bandRootRadius = rootRadius * radiusFactor;
       if (band > 0 && profile.hasCenterGroove) {
         const grooveCenter = (contour[contour.length - 1].y + start) / 2;
         const grooveHalf = Math.min(bandWidth * 0.12, insertHeight * 0.035);
-        const grooveRadius = Math.max(innerRadius + 2, rootRadius - knurlHeight * 0.45);
+        const grooveRadius = Math.max(innerRadius + 2, rootRadius - knurlHeight * 0.45) * radiusFactor;
+        grooveCenters.push(grooveCenter);
         contour.push(
-          { y: grooveCenter - grooveHalf, radius: rootRadius },
+          { y: grooveCenter - grooveHalf, radius: bandRootRadius },
           { y: grooveCenter - grooveHalf * 0.45, radius: grooveRadius },
           { y: grooveCenter + grooveHalf * 0.45, radius: grooveRadius },
-          { y: grooveCenter + grooveHalf, radius: rootRadius },
+          { y: grooveCenter + grooveHalf, radius: bandRootRadius },
         );
       }
-      contour.push({ y: start, radius: rootRadius });
+      contour.push({ y: start, radius: bandRootRadius });
       const toothCount = 6;
       for (let tooth = 0; tooth < toothCount; tooth += 1) {
         const y = start + bandWidth * (tooth + 1) / toothCount;
+        const taperedRadius = profile.isTapered && !profile.isSlotted ? bandRootRadius * 0.94 : bandRootRadius;
         contour.push({
           y,
-          radius: (tooth + band) % 2 === 0 ? insertRadius : rootRadius,
+          radius: (tooth + band) % 2 === 0 ? insertRadius * radiusFactor : taperedRadius,
         });
       }
-      contour.push({ y: end, radius: rootRadius });
+      contour.push({ y: end, radius: bandRootRadius });
     }
-    contour.push({ y: insertBottom - pilotLength, radius: rootRadius });
+    contour.push({ y: knurlEnd, radius: profile.isSymmetrical ? insertRadius * 0.9 : rootRadius });
 
     const halfInsertPath = (side: -1 | 1): string => {
       const outerContour = contour.map(({ y, radius }) => `L ${centerX + side * radius} ${y}`).join(' ');
+      if (side === 1) {
+        return [
+          `M ${centerX} ${insertTop}`,
+          `L ${centerX + topShoulder} ${insertTop}`,
+          outerContour,
+          `L ${centerX + (profile.isSymmetrical ? insertRadius * 0.88 : pilotRadius)} ${insertBottom}`,
+          `L ${centerX} ${insertBottom}`,
+          'Z',
+        ].join(' ');
+      }
       return [
         `M ${centerX} ${insertTop}`,
-        `L ${centerX + side * insertRadius * 0.88} ${insertTop}`,
+        `L ${centerX + side * topShoulder} ${insertTop}`,
         outerContour,
-        `L ${centerX + side * pilotRadius} ${insertBottom}`,
+        `L ${centerX + side * (profile.isSymmetrical ? insertRadius * 0.88 : pilotRadius)} ${insertBottom}`,
         `L ${centerX + side * innerRadius} ${insertBottom}`,
         `L ${centerX + side * innerRadius} ${insertTop}`,
         'Z',
       ].join(' ');
     };
-    const boreBottom = insertBottom - pilotLength * 0.45;
+    const boreBottom = profile.hasClosedEnd
+      ? insertBottom - 16
+      : insertBottom - Math.max(12, pilotLength * 0.45);
+    const boreChamfer = Math.min(innerRadius * 0.22, insertHeight * 0.1);
     const borePath = [
-      `M ${centerX} ${insertTop + insertHeight * 0.08}`,
-      `L ${centerX - innerRadius} ${insertTop + insertHeight * 0.08}`,
-      `L ${centerX - innerRadius} ${boreBottom}`,
+      `M ${centerX} ${insertTop}`,
+      `L ${centerX - innerRadius - boreChamfer} ${insertTop}`,
+      `L ${centerX - innerRadius} ${insertTop + boreChamfer}`,
+      `L ${centerX - innerRadius} ${boreBottom - boreChamfer}`,
+      `L ${centerX - innerRadius - boreChamfer} ${boreBottom}`,
       `L ${centerX} ${boreBottom}`,
       'Z',
     ].join(' ');
@@ -301,53 +365,86 @@ function initializeCalculator(): void {
       threadLines += `M ${centerX} ${y} l ${-innerRadius} ${threadPitch * 0.35} l ${innerRadius} ${threadPitch * 0.35} `;
     }
     let knurlLines = '';
-    for (let band = 0; band < profile.knurlBands; band += 1) {
+    let knurlBandPath = '';
+    for (let band = 0; band < bandCount; band += 1) {
       const start = knurlStart + band * (bandWidth + bandGap);
       const direction = band % 2 === 0 ? 1 : -1;
-      for (let mark = 0; mark < 4; mark += 1) {
-        const y = start + bandWidth * (mark + 0.5) / 4;
-        knurlLines += `M ${centerX + rootRadius * 0.62} ${y} l ${insertRadius * 0.3} ${direction * Math.min(5, bandWidth * 0.24)} `;
+      const markCount = Math.max(3, Math.floor(bandWidth / 12));
+      for (let mark = 0; mark < markCount; mark += 1) {
+        const y = start + bandWidth * (mark + 0.5) / markCount;
+        const slant = direction * Math.min(5, bandWidth * 0.12);
+        knurlLines += `M ${centerX + rootRadius * 0.72} ${y} l ${insertRadius * 0.2} ${slant} `;
+        knurlBandPath += `M ${centerX + rootRadius} ${y} l ${knurlHeight * 0.55} ${slant} `;
       }
     }
-    const chamferY = partTop + dimensions.chamferDepth * scale;
-    const holeEnd = assessment.isThroughHole ? partBottom + 20 : partTop + dimensions.holeDepth * scale;
-    const cavityPath = [
-      `M ${centerX - insertRadius} ${partTop}`,
-      `L ${centerX - holeRadius} ${chamferY}`,
-      `L ${centerX - holeRadius} ${holeEnd}`,
-      `L ${centerX + holeRadius} ${holeEnd}`,
-      `L ${centerX + holeRadius} ${chamferY}`,
-      `L ${centerX + insertRadius} ${partTop}`,
-      'Z',
-    ].join(' ');
-    const minimumWallEnd = centerX + holeRadius + assessment.minWallMm * scale;
-    const dimensionY = partTop + 31;
+    const groovePath = grooveCenters
+      .map((y) => `M ${centerX + rootRadius - 2} ${y} H ${centerX + insertRadius + 1}`)
+      .join(' ');
+    const chamferDepth = 8;
+    const chamferY = partTop + chamferDepth;
+    const holeMouthRadius = holeRadius + chamferDepth;
+    const blindHoleBottom = tier.blindHoleBottom;
+    const throughHoleBottom = partBottom + 10;
+    const cavityPath = profile.hasClosedEnd
+      ? [
+          `M ${centerX - holeMouthRadius} ${partTop}`,
+          `L ${centerX + holeMouthRadius} ${partTop}`,
+          `L ${centerX + holeRadius} ${chamferY}`,
+          `L ${centerX + holeRadius} ${blindHoleBottom}`,
+          `L ${centerX - holeRadius} ${blindHoleBottom}`,
+          `L ${centerX - holeRadius} ${chamferY}`,
+          'Z',
+        ].join(' ')
+      : [
+          `M ${centerX} ${partTop}`,
+          `L ${centerX - holeMouthRadius} ${partTop}`,
+          `L ${centerX - holeRadius} ${chamferY}`,
+          `L ${centerX - holeRadius} ${blindHoleBottom}`,
+          `L ${centerX} ${blindHoleBottom}`,
+          'Z',
+          `M ${centerX} ${partTop}`,
+          `L ${centerX + holeMouthRadius} ${partTop}`,
+          `L ${centerX + holeRadius} ${chamferY}`,
+          `L ${centerX + holeRadius} ${throughHoleBottom}`,
+          `L ${centerX} ${throughHoleBottom}`,
+          'Z',
+        ].join(' ');
+    const minimumWallEnd = centerX + holeRadius + 40;
+    const bottomDimensionY = partBottom + 34;
 
     setAttr('center-axis', 'x1', centerX);
     setAttr('center-axis', 'x2', centerX);
-    setAttr('center-axis', 'y1', 64);
+    setAttr('center-axis', 'y1', partTop - 10);
     setAttr('center-axis', 'y2', partBottom + 28);
     setAttr('insert-left', 'd', halfInsertPath(-1));
     setAttr('insert-right', 'd', halfInsertPath(1));
+    setAttr('insert-knurl-bands', 'd', knurlBandPath);
+    setAttr('insert-grooves', 'd', groovePath);
     setAttr('insert-bore', 'd', borePath);
     setAttr('insert-thread-lines', 'd', threadLines);
     setAttr('insert-knurl-lines', 'd', knurlLines);
-    setAttr('insert-diameter-extension-left', 'x1', centerX - insertRadius);
-    setAttr('insert-diameter-extension-left', 'x2', centerX - insertRadius);
-    setAttr('insert-diameter-extension-left', 'y1', 73);
+    setAttr('insert-slot', 'd', `M ${centerX + insertRadius * 0.12} ${knurlStart} L ${centerX + insertRadius * 0.12} ${insertBottom - pilotLength}`);
+    setAttr('insert-slot', 'visibility', profile.isSlotted ? 'visible' : 'hidden');
+    setAttr('insert-axis', 'x1', centerX);
+    setAttr('insert-axis', 'x2', centerX);
+    setAttr('insert-axis', 'y1', 42);
+    setAttr('insert-axis', 'y2', partTop - 10);
+    setAttr('insert-diameter-extension-left', 'x1', centerX - insertOuterRadius);
+    setAttr('insert-diameter-extension-left', 'x2', centerX - insertOuterRadius);
+    setAttr('insert-diameter-extension-left', 'y1', 60);
     setAttr('insert-diameter-extension-left', 'y2', insertTop);
-    setAttr('insert-diameter-extension-right', 'x1', centerX + insertRadius);
-    setAttr('insert-diameter-extension-right', 'x2', centerX + insertRadius);
-    setAttr('insert-diameter-extension-right', 'y1', 73);
+    setAttr('insert-diameter-extension-right', 'x1', centerX + insertOuterRadius);
+    setAttr('insert-diameter-extension-right', 'x2', centerX + insertOuterRadius);
+    setAttr('insert-diameter-extension-right', 'y1', 60);
     setAttr('insert-diameter-extension-right', 'y2', insertTop);
-    setAttr('insert-diameter-dimension', 'x1', centerX - insertRadius);
-    setAttr('insert-diameter-dimension', 'x2', centerX + insertRadius);
-    setAttr('insert-diameter-dimension', 'y1', 78);
-    setAttr('insert-diameter-dimension', 'y2', 78);
+    setAttr('insert-diameter-dimension', 'x1', centerX - insertOuterRadius);
+    setAttr('insert-diameter-dimension', 'x2', centerX + insertOuterRadius);
+    setAttr('insert-diameter-dimension', 'y1', 60);
+    setAttr('insert-diameter-dimension', 'y2', 60);
     setAttr('insert-diameter-label', 'x', centerX);
-    setAttr('insert-diameter-label', 'y', 66);
-    setText('insert-diameter-label', `Ø D1 = ${format(dimensions.insertOd)}`);
-    const lengthDimensionX = centerX - insertRadius - 28;
+    setAttr('insert-diameter-label', 'y', 49);
+    setText('insert-diameter-label', 'Ø D1');
+    const lengthDimensionX = centerX - insertOuterRadius - 28;
     const lengthMidY = insertTop + insertHeight / 2;
     setAttr('insert-length-dimension', 'x1', lengthDimensionX);
     setAttr('insert-length-dimension', 'x2', lengthDimensionX);
@@ -356,26 +453,50 @@ function initializeCalculator(): void {
     setAttr('insert-length-label', 'x', lengthDimensionX - 10);
     setAttr('insert-length-label', 'y', lengthMidY);
     setAttr('insert-length-label', 'transform', `rotate(-90 ${lengthDimensionX - 10} ${lengthMidY})`);
-    setText('insert-length-label', `L = ${format(dimensions.length)}`);
-    setAttr('thread-label', 'x', centerX - innerRadius - 4);
-    setAttr('thread-label', 'y', insertTop + insertHeight * 0.22);
+    setText('insert-length-label', 'L');
+    setAttr('thread-label', 'x', centerX);
+    setAttr('thread-label', 'y', insertTop - 1);
     setText('thread-label', thread.label.split(' × ')[0].replace(/\s+(?:UNC|UNF)$/, ''));
-    setAttr('insertion-arrow', 'x1', centerX);
-    setAttr('insertion-arrow', 'x2', centerX);
-    setAttr('insertion-arrow', 'y1', insertBottom + 15);
-    setAttr('insertion-arrow', 'y2', partTop - 40);
-    setAttr('insertion-label', 'x', centerX + 16);
-    setAttr('insertion-label', 'y', (insertBottom + 15 + partTop - 40) / 2);
-    setText('insertion-label', text.insertionDirection);
-
-    setAttr('part-heading', 'y', partTop - 60);
+    const badgeY = insertBottom + 8;
+    setAttr('hole-guide-left', 'x1', centerX - holeRadius);
+    setAttr('hole-guide-left', 'x2', centerX - holeRadius);
+    setAttr('hole-guide-left', 'y1', badgeY);
+    setAttr('hole-guide-left', 'y2', partTop);
+    setAttr('hole-guide-right', 'x1', centerX + holeRadius);
+    setAttr('hole-guide-right', 'x2', centerX + holeRadius);
+    setAttr('hole-guide-right', 'y1', badgeY);
+    setAttr('hole-guide-right', 'y2', partTop);
+    setAttr('hole-badge', 'x', centerX - 38);
+    setAttr('hole-badge', 'y', badgeY);
+    setAttr('hole-badge-label', 'x', centerX);
+    setAttr('hole-badge-label', 'y', badgeY + 17);
+    setText('hole-badge-label', 'Ø D2');
+    setAttr(
+      'insertion-arrow',
+      'd',
+      `M ${centerX - 3} ${badgeY + 26} H ${centerX + 3} V ${partTop - 20} H ${centerX + 11} L ${centerX} ${partTop - 8} L ${centerX - 11} ${partTop - 20} H ${centerX - 3} Z`,
+    );
+    const blindHoleLabelX = centerX - holeRadius / 2;
+    const blindHoleLabelY = partTop + (blindHoleBottom - partTop) / 2;
+    setAttr('blind-hole-label', 'x', blindHoleLabelX);
+    setAttr('blind-hole-label', 'y', blindHoleLabelY);
+    setAttr('blind-hole-label', 'transform', `rotate(-90 ${blindHoleLabelX} ${blindHoleLabelY})`);
+    setText('blind-hole-label', text.blindHole);
+    setAttr('blind-hole-label', 'visibility', 'visible');
+    const throughHoleLabelX = centerX + holeRadius / 2;
+    const throughHoleLabelY = partTop + (partBottom - partTop) / 2;
+    setAttr('through-hole-label', 'x', throughHoleLabelX);
+    setAttr('through-hole-label', 'y', throughHoleLabelY);
+    setAttr('through-hole-label', 'transform', `rotate(-90 ${throughHoleLabelX} ${throughHoleLabelY})`);
+    setText('through-hole-label', text.throughHole);
+    setAttr('through-hole-label', 'visibility', profile.hasClosedEnd ? 'hidden' : 'visible');
     setAttr('section-part', 'x', partLeft);
     setAttr('section-part', 'y', partTop);
     setAttr('section-part', 'width', Math.max(1, edgeX - partLeft));
     setAttr('section-part', 'height', partBottom - partTop);
     setAttr('min-wall-zone', 'x', centerX + holeRadius);
     setAttr('min-wall-zone', 'y', partTop);
-    setAttr('min-wall-zone', 'width', assessment.minWallMm * scale);
+    setAttr('min-wall-zone', 'width', 40);
     setAttr('min-wall-zone', 'height', partBottom - partTop);
     setAttr('section-cavity', 'd', cavityPath);
     setAttr('part-edge', 'x1', edgeX);
@@ -383,95 +504,63 @@ function initializeCalculator(): void {
     setAttr('part-edge', 'y1', partTop);
     setAttr('part-edge', 'y2', partBottom);
     setAttr('floor', 'x1', centerX - holeRadius);
-    setAttr('floor', 'x2', centerX + holeRadius);
-    setAttr('floor', 'y1', holeEnd);
-    setAttr('floor', 'y2', holeEnd);
-    setAttr('floor', 'visibility', assessment.isThroughHole ? 'hidden' : 'visible');
+    setAttr('floor', 'x2', centerX);
+    setAttr('floor', 'y1', blindHoleBottom);
+    setAttr('floor', 'y2', blindHoleBottom);
+    setAttr('floor', 'visibility', blindHoleBottom < partBottom ? 'visible' : 'hidden');
+    setAttr('floor', 'x2', profile.hasClosedEnd ? centerX + holeRadius : centerX);
     setAttr('hole-extension-left', 'x1', centerX - holeRadius);
     setAttr('hole-extension-left', 'x2', centerX - holeRadius);
-    setAttr('hole-extension-left', 'y1', partTop - 22);
-    setAttr('hole-extension-left', 'y2', chamferY);
+    setAttr('hole-extension-left', 'y1', partBottom);
+    setAttr('hole-extension-left', 'y2', bottomDimensionY);
     setAttr('hole-extension-right', 'x1', centerX + holeRadius);
     setAttr('hole-extension-right', 'x2', centerX + holeRadius);
-    setAttr('hole-extension-right', 'y1', partTop - 22);
-    setAttr('hole-extension-right', 'y2', chamferY);
+    setAttr('hole-extension-right', 'y1', partBottom);
+    setAttr('hole-extension-right', 'y2', bottomDimensionY);
     setAttr('hole-dimension', 'x1', centerX - holeRadius);
     setAttr('hole-dimension', 'x2', centerX + holeRadius);
-    setAttr('hole-dimension', 'y1', partTop - 22);
-    setAttr('hole-dimension', 'y2', partTop - 22);
+    setAttr('hole-dimension', 'y1', bottomDimensionY);
+    setAttr('hole-dimension', 'y2', bottomDimensionY);
     setAttr('hole-label', 'x', centerX);
-    setAttr('hole-label', 'y', partTop - 31);
-    setText('hole-label', `Ø D2 = ${format(dimensions.hole)}`);
-    const depthDimensionX = partLeft + 44;
+    setAttr('hole-label', 'y', bottomDimensionY + 19);
+    setText('hole-label', '\u00D8 D2');
+    const depthDimensionX = partLeft + 24;
+    const depthLabelX = depthDimensionX - 8;
+    const depthLabelY = partTop + (blindHoleBottom - partTop) / 2;
     setAttr('depth-dimension', 'x1', depthDimensionX);
     setAttr('depth-dimension', 'x2', depthDimensionX);
     setAttr('depth-dimension', 'y1', partTop);
-    setAttr('depth-dimension', 'y2', Math.min(holeEnd, partBottom));
-    setAttr('depth-label', 'x', partLeft + 12);
-    setAttr('depth-label', 'y', partBottom + 14);
-    setText('depth-label', `${text.holeDepth}: L + ${format(1)} = ${format(dimensions.holeDepth)}`);
-    const thicknessX = partLeft - 22;
-    const thicknessMidY = partTop + (partBottom - partTop) / 2;
-    setAttr('thickness-dimension', 'x1', thicknessX);
-    setAttr('thickness-dimension', 'x2', thicknessX);
-    setAttr('thickness-dimension', 'y1', partTop);
-    setAttr('thickness-dimension', 'y2', partBottom);
-    setAttr('thickness-label', 'x', thicknessX - 12);
-    setAttr('thickness-label', 'y', thicknessMidY);
-    setAttr('thickness-label', 'transform', `rotate(-90 ${thicknessX - 12} ${thicknessMidY})`);
-    setText('thickness-label', `T = ${format(state.thicknessMm)}`);
+    setAttr('depth-dimension', 'y2', blindHoleBottom);
+    setAttr('depth-extension-top', 'x1', depthDimensionX);
+    setAttr('depth-extension-top', 'x2', centerX - holeRadius);
+    setAttr('depth-extension-top', 'y1', partTop);
+    setAttr('depth-extension-top', 'y2', partTop);
+    setAttr('depth-extension-bottom', 'x1', depthDimensionX);
+    setAttr('depth-extension-bottom', 'x2', centerX - holeRadius);
+    setAttr('depth-extension-bottom', 'y1', blindHoleBottom);
+    setAttr('depth-extension-bottom', 'y2', blindHoleBottom);
+    setAttr('depth-label', 'x', depthLabelX);
+    setAttr('depth-label', 'y', depthLabelY);
+    setAttr('depth-label', 'transform', `rotate(-90 ${depthLabelX} ${depthLabelY})`);
+    setText('depth-label', 'min. L + 1 mm');
     setAttr('minimum-wall-boundary', 'x1', minimumWallEnd);
     setAttr('minimum-wall-boundary', 'x2', minimumWallEnd);
     setAttr('minimum-wall-boundary', 'y1', partTop);
     setAttr('minimum-wall-boundary', 'y2', partBottom);
     setAttr('wall-dimension', 'x1', centerX + holeRadius);
     setAttr('wall-dimension', 'x2', minimumWallEnd);
-    setAttr('wall-dimension', 'y1', dimensionY);
-    setAttr('wall-dimension', 'y2', dimensionY);
-    setAttr('wall-label', 'x', centerX + holeRadius + assessment.minWallMm * scale / 2);
-    setAttr('wall-label', 'y', dimensionY - 9);
-    setText('wall-label', `W min = ${format(assessment.minWallMm)}`);
-    const edgeDimensionY = partBottom + 30;
-    setAttr('edge-dimension', 'x1', centerX);
-    setAttr('edge-dimension', 'x2', edgeX);
-    setAttr('edge-dimension', 'y1', edgeDimensionY);
-    setAttr('edge-dimension', 'y2', edgeDimensionY);
-    setAttr('edge-label', 'x', (centerX + edgeX) / 2);
-    setAttr('edge-label', 'y', edgeDimensionY + 22);
-    setText('edge-label', `E = ${format(state.edgeMm)}`);
-    setAttr('minimum-edge-label', 'x', Math.max(partLeft + 185, centerX + 115));
-    setAttr('minimum-edge-label', 'y', partTop + 62);
-    setAttr('minimum-edge-label', 'text-anchor', 'start');
-    setText('minimum-edge-label', `E min = ${format(assessment.minimumEdgeDistanceMm)}`);
-    setAttr('through-hole-label', 'x', partLeft + 12);
-    setAttr('through-hole-label', 'y', partBottom - 12);
-    setText('through-hole-label', assessment.isThroughHole ? text.throughHole : '');
-    setAttr('chamfer-label', 'x', partLeft + 10);
-    setAttr('chamfer-label', 'y', partTop + 55);
-    setText('chamfer-label', `45° · ${text.chamfer}: D1 = ${format(dimensions.insertOd)}`);
-    setText('orientation-label', `${state.orientation}° · ${text.orientation}`);
-    const drawingLeft = 80;
-    const drawingRight = Math.max(820, edgeX + 35);
-    const drawingWidth = drawingRight - drawingLeft;
-    root.querySelector('svg')?.setAttribute(
+    setAttr('wall-dimension', 'y1', bottomDimensionY);
+    setAttr('wall-dimension', 'y2', bottomDimensionY);
+    setAttr('wall-label', 'x', centerX + holeRadius + 20);
+    setAttr('wall-label', 'y', bottomDimensionY + 19);
+    setText('wall-label', 'W min');
+    root.querySelector<SVGSVGElement>('svg[role="img"]')?.setAttribute(
       'viewBox',
-      `${drawingLeft} 0 ${drawingWidth} ${Math.max(520, Math.ceil(partBottom + 88))}`,
+      `0 40 360 ${tier.viewBoxHeight}`,
     );
 
-    setAttr('section-part', 'fill', 'url(#heat-layer-hatch)');
-    const layerHatch = root.querySelector<SVGPatternElement>('#heat-layer-hatch');
-    layerHatch?.setAttribute('patternTransform', `rotate(${state.orientation})`);
-    const brassHatch = root.querySelector<SVGPatternElement>('#heat-insert-hatch');
-    brassHatch?.setAttribute('patternTransform', 'rotate(45)');
-
-    const orientationNote = state.orientation === '0'
-      ? text.orientationNote0
-      : state.orientation === '45'
-        ? text.orientationNote45
-        : thread.insertDiameterMm >= 7.1
-          ? text.orientationNote90Teardrop
-          : text.orientationNote90;
-    setText('orientationNote', orientationNote);
+    setAttr('section-part', 'fill', `url(#hsi-calc-hatch-part-${state.orientation})`);
+    setAttr('insert-left', 'fill', 'url(#hsi-calc-hatch-insert)');
 
     root.querySelectorAll<HTMLButtonElement>('[data-unit]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.unit === state.unit));
@@ -482,24 +571,27 @@ function initializeCalculator(): void {
     root.querySelectorAll<HTMLButtonElement>('[data-orientation]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.orientation === state.orientation));
     });
-    root.querySelectorAll<HTMLButtonElement>('[data-insert-style]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.insertStyle === state.insertStyle));
-    });
+    const familySelect = select<HTMLSelectElement>('[data-family-filter]');
     const threadSelect = select<HTMLSelectElement>('[data-thread]');
+    const profileSelect = select<HTMLSelectElement>('[data-insert-style]');
     const materialSelect = select<HTMLSelectElement>('[data-material]');
-    if (threadSelect) threadSelect.value = state.thread;
+    if (familySelect) familySelect.value = state.threadFamily;
+    if (threadSelect) {
+      threadSelect.value = state.thread;
+      threadSelect.querySelectorAll<HTMLOptionElement>('option').forEach((option) => {
+        option.hidden = !matchesThreadFamily(option.value, state.threadFamily);
+      });
+      threadSelect.querySelectorAll<HTMLOptGroupElement>('optgroup').forEach((group) => {
+        group.hidden = !Array.from(threadSelect.options).some(
+          (option) => option.parentElement === group && !option.hidden,
+        );
+      });
+    }
+    if (profileSelect) profileSelect.value = state.insertStyle;
     if (materialSelect) materialSelect.value = state.material;
     (['edge', 'thickness'] as const).forEach((key) => {
       const stateValue = key === 'edge' ? state.edgeMm : state.thicknessMm;
-      const range = select<HTMLInputElement>(`[data-range="${key}"]`);
       const number = select<HTMLInputElement>(`[data-number="${key}"]`);
-      if (range) {
-        range.min = '0';
-        range.max = String(max);
-        range.step = String(step);
-        range.value = inputLength(stateValue, state.unit);
-        range.setAttribute('aria-label', `${key === 'edge' ? text.edgeDistance : text.partThickness} (${unitLabel})`);
-      }
       if (number) {
         number.min = '0';
         number.max = String(max);
@@ -542,18 +634,26 @@ function initializeCalculator(): void {
       state.orientation = nextOrientation;
       render(true);
     });
-    root.querySelectorAll<HTMLButtonElement>('[data-insert-style]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const nextStyle = insertStyleIds.find((value) => value === button.dataset.insertStyle);
-        if (!nextStyle) return;
-        state.insertStyle = nextStyle;
-        render(true);
-      });
-    });
+  });
+  select<HTMLSelectElement>('[data-family-filter]')?.addEventListener('change', (event) => {
+    const value = (event.currentTarget as HTMLSelectElement).value;
+    if (!isOneOf(value, threadFamilies)) return;
+    state.threadFamily = value;
+    const matchingThread = threadCatalog.find((thread) => matchesThreadFamily(thread.id, value));
+    if (matchingThread) state.thread = matchingThread.id;
+    render(true);
+  });
+  select<HTMLSelectElement>('[data-insert-style]')?.addEventListener('change', (event) => {
+    const value = (event.currentTarget as HTMLSelectElement).value;
+    if (isOneOf(value, insertStyleIds)) state.insertStyle = value;
+    render(true);
   });
   select<HTMLSelectElement>('[data-thread]')?.addEventListener('change', (event) => {
     const value = (event.currentTarget as HTMLSelectElement).value;
-    if (getThreadSpec(value)) state.thread = value;
+    if (getThreadSpec(value)) {
+      state.thread = value;
+      state.threadFamily = threadFamily(value);
+    }
     render(true);
   });
   select<HTMLSelectElement>('[data-material]')?.addEventListener('change', (event) => {
@@ -562,7 +662,7 @@ function initializeCalculator(): void {
     render(true);
   });
   (['edge', 'thickness'] as const).forEach((key) => {
-    root.querySelectorAll<HTMLInputElement>(`[data-range="${key}"], [data-number="${key}"]`).forEach((input) => {
+    root.querySelectorAll<HTMLInputElement>(`[data-number="${key}"]`).forEach((input) => {
       input.addEventListener('input', () => {
         if (input.value.trim() === '') return;
         const value = Number(input.value);
