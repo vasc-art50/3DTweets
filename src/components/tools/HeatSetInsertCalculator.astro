@@ -6,11 +6,13 @@ import {
   PRIMARY_PROFILE_IDS,
   QUICK_PRESETS,
   SECONDARY_PROFILE_IDS,
+  SUPPLIERS,
   isProfileCompatibleWithSize,
   threadCatalog,
   threadDiameterGroups,
   threadDiameterGroupsForUnit,
   type InsertStyle,
+  type SupplierId,
   type ThreadSpec,
 } from '../../data/heatSetInserts';
 
@@ -24,6 +26,7 @@ const defaultDiameterGroup = threadDiameterGroups.find((group) => group.threads.
 if (!defaultDiameterGroup) throw new Error('The default thread diameter group is missing from the insert catalog.');
 const metricDiameterGroups = threadDiameterGroupsForUnit('mm');
 const imperialDiameterGroups = threadDiameterGroupsForUnit('inch');
+const supplierIds: SupplierId[] = ['cnc-kitchen', 'voron', 'generic-wide', 'pem-industrial'];
 const quickPresetCards = QUICK_PRESETS.map((preset) => {
   const thread = threadCatalog.find((item) => item.id === preset.threadId);
   if (!thread) throw new Error(`Thread "${preset.threadId}" for preset "${preset.id}" is missing from the insert catalog.`);
@@ -45,23 +48,109 @@ const lengthKind = (thread: ThreadSpec): string => (
       ? text.shortLengthLabel
       : thread.lengthMm > 8 ? text.longLengthLabel : text.standardLengthLabel
 );
-const profileSilhouettes: Record<InsertStyle, string> = {
-  '01_standard_dual_knurl': 'M8 3H20V6H18V9H20V12H18V15H20V18H18V21H20V25H8V21H10V18H8V15H10V12H8V9H10V6H8Z M8 12H20 M8 18H20',
-  '02_short_single_knurl': 'M8 7H20V10H18V14H20V17H18V25H8V17H10V14H8V10H10Z',
-  '03_flanged_headed': 'M8 5H20V9H18V12H20V16H18V20H20V24H8V20H10V16H8V12H10V9H8Z M6 4H22V7H6Z',
-  '04_long_triple_knurl': 'M8 2H20V5H18V8H20V11H18V14H20V17H18V20H20V23H18V26H8V23H10V20H8V17H10V14H8V11H10V8H8Z M8 10H20 M8 16H20 M8 22H20',
-  '05_tapered_stepped': 'M7 3H21V6H18L20 12H18L19 18H17L18 25H10L11 18H9L10 12H8L10 6H7Z M9 12H19 M10 18H18',
-  '06_voron_spec': 'M7 4H21V7H19V11H21V15H18L17 23H11L10 15H7V11H9V7H7Z M7 12H21',
-  '07_dual_knurl_smooth_pilot': 'M8 3H20V6H18V10H20V14H18V18H20V21H18V25H10V21H8V18H10V14H8V10H10V6H8Z M8 12H20 M8 18H20',
-  '08_blind_closed_end': 'M8 3H20V6H18V9H20V12H18V15H20V18H18V21H20V25H8V21H10V18H8V15H10V12H8V9H10V6H8Z M8 12H20 M8 18H20 M10 23H18',
-  '09_press_fit_slotted': 'M8 3H20V6H18V10H20V14H18V18H20V21H18V25H8V21H10V18H8V14H10V10H8Z M8 13H20 M10 4V24',
-  '10_symmetrical_double_ended': 'M10 3H18V6H20V9H18V12H20V15H18V18H20V21H18V24H10V21H8V18H10V15H8V12H10V9H8V6H10Z M8 12H20 M8 18H20',
+const profileArtwork: Record<InsertStyle, string> = {
+  '01_standard_dual_knurl': `
+    <polygon points="18,9 46,9 48,12 16,12" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="16" y="12" width="32" height="17" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="16" y="12" width="32" height="17" fill="url(#aw-hsi-card-knurl-left)" opacity="0.78" />
+    <rect x="19" y="29" width="26" height="7" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="16" y="36" width="32" height="17" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="16" y="36" width="32" height="17" fill="url(#aw-hsi-card-knurl-right)" opacity="0.78" />
+    <polygon points="18,53 46,53 44,64 20,64" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />`,
+  '02_short_single_knurl': `
+    <polygon points="17,23 47,23 49,26 15,26" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="15" y="26" width="34" height="19" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="15" y="26" width="34" height="19" fill="url(#aw-hsi-card-knurl-left)" opacity="0.78" />
+    <polygon points="18,45 46,45 44,53 20,53" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />`,
+  '03_flanged_headed': `
+    <rect x="11" y="9" width="42" height="6" rx="1" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="15" width="30" height="16" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="15" width="30" height="16" fill="url(#aw-hsi-card-knurl-left)" opacity="0.78" />
+    <rect x="20" y="31" width="24" height="6" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="37" width="30" height="16" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="37" width="30" height="16" fill="url(#aw-hsi-card-knurl-right)" opacity="0.78" />
+    <polygon points="19,53 45,53 43,63 21,63" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />`,
+  '04_long_triple_knurl': `
+    <rect x="17" y="5" width="30" height="13" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="5" width="30" height="13" fill="url(#aw-hsi-card-knurl-left)" opacity="0.78" />
+    <rect x="20" y="18" width="24" height="5" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="23" width="30" height="13" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="23" width="30" height="13" fill="url(#aw-hsi-card-knurl-right)" opacity="0.78" />
+    <rect x="20" y="36" width="24" height="5" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="41" width="30" height="13" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="41" width="30" height="13" fill="url(#aw-hsi-card-knurl-left)" opacity="0.78" />
+    <polygon points="19,54 45,54 42,68 22,68" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />`,
+  '05_tapered_stepped': `
+    <polygon points="14,10 50,10 48,27 16,27" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <polygon points="14,10 50,10 48,27 16,27" fill="url(#aw-hsi-card-knurl-left)" opacity="0.78" />
+    <polygon points="16,27 48,27 45,33 19,33" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <polygon points="19,33 45,33 43,51 21,51" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <polygon points="19,33 45,33 43,51 21,51" fill="url(#aw-hsi-card-knurl-right)" opacity="0.78" />
+    <polygon points="21,51 43,51 41,64 23,64" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />`,
+  '06_voron_spec': `
+    <rect x="15" y="17" width="34" height="13" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="15" y="17" width="34" height="13" fill="url(#aw-hsi-card-knurl-left)" opacity="0.78" />
+    <rect x="18" y="30" width="28" height="5" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="15" y="35" width="34" height="13" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="15" y="35" width="34" height="13" fill="url(#aw-hsi-card-knurl-right)" opacity="0.78" />
+    <polygon points="18,48 46,48 44,57 20,57" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />`,
+  '07_dual_knurl_smooth_pilot': `
+    <rect x="17" y="10" width="30" height="15" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="10" width="30" height="15" fill="url(#aw-hsi-card-knurl-left)" opacity="0.78" />
+    <rect x="20" y="25" width="24" height="5" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="30" width="30" height="15" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="30" width="30" height="15" fill="url(#aw-hsi-card-knurl-right)" opacity="0.78" />
+    <rect x="20" y="45" width="24" height="21" rx="1" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />`,
+  '08_blind_closed_end': `
+    <rect x="17" y="10" width="30" height="16" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="10" width="30" height="16" fill="url(#aw-hsi-card-knurl-left)" opacity="0.78" />
+    <rect x="20" y="26" width="24" height="6" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="32" width="30" height="16" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="32" width="30" height="16" fill="url(#aw-hsi-card-knurl-right)" opacity="0.78" />
+    <path d="M17 48H47V60Q47 64 43 64H21Q17 64 17 60Z" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <line x1="21" y1="57" x2="43" y2="57" stroke="#704708" stroke-width="1.2" stroke-dasharray="2 2" />`,
+  '09_press_fit_slotted': `
+    <rect x="17" y="10" width="30" height="17" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="10" width="30" height="17" fill="url(#aw-hsi-card-knurl-straight)" opacity="0.78" />
+    <rect x="20" y="27" width="24" height="6" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="33" width="30" height="17" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="17" y="33" width="30" height="17" fill="url(#aw-hsi-card-knurl-straight)" opacity="0.78" />
+    <polygon points="19,50 45,50 43,61 21,61" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="30.5" y="24" width="3" height="38" rx="1" fill="#1e293b" />`,
+  '10_symmetrical_double_ended': `
+    <polygon points="20,7 44,7 47,16 17,16" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="16" y="16" width="32" height="16" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="16" y="16" width="32" height="16" fill="url(#aw-hsi-card-knurl-left)" opacity="0.78" />
+    <rect x="19" y="32" width="26" height="7" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="16" y="39" width="32" height="16" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />
+    <rect x="16" y="39" width="32" height="16" fill="url(#aw-hsi-card-knurl-right)" opacity="0.78" />
+    <polygon points="17,55 47,55 44,64 20,64" fill="url(#aw-hsi-card-brass)" stroke="#704708" stroke-width="1.3" />`,
 };
 ---
 
 <section class="section aw-tool-section">
   <div class="container">
     <div class="aw-tool-grid" data-heat-set-calculator data-locale={locale}>
+      <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+        <defs>
+          <linearGradient id="aw-hsi-card-brass" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#b88128" />
+            <stop offset="28%" stop-color="#f5dc9f" />
+            <stop offset="55%" stop-color="#dba344" />
+            <stop offset="85%" stop-color="#9e6b19" />
+            <stop offset="100%" stop-color="#c99338" />
+          </linearGradient>
+          <pattern id="aw-hsi-card-knurl-left" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#704708" stroke-width="2.2" />
+          </pattern>
+          <pattern id="aw-hsi-card-knurl-right" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#704708" stroke-width="2.2" />
+          </pattern>
+          <pattern id="aw-hsi-card-knurl-straight" width="4.5" height="6" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#704708" stroke-width="2" />
+          </pattern>
+        </defs>
+      </svg>
       <div class="aw-tool-inputs">
         <section class="box aw-card aw-tool-controls" aria-labelledby="heat-design-heading">
           <h2 class="title is-4" id="heat-design-heading">{text.controls}</h2>
@@ -96,7 +185,35 @@ const profileSilhouettes: Record<InsertStyle, string> = {
                 </div>
               </div>
               <p class="aw-tool-thread-summary" data-thread-summary aria-live="polite">M3×5.7 · PETG</p>
-              <div class="aw-tool-diameter-groups">
+              <div class="aw-tool-supplier-control">
+                <span class="aw-tool-control-label">{text.supplierSelector}</span>
+                <div class="aw-tool-segment aw-tool-supplier-pills" role="radiogroup" aria-label={text.supplierSelector}>
+                  {supplierIds.map((supplierId) => (
+                    <button
+                      type="button"
+                      data-supplier={supplierId}
+                      aria-pressed={supplierId === defaultThread.supplier ? 'true' : 'false'}
+                      title={SUPPLIERS[supplierId].label[locale]}
+                    >{SUPPLIERS[supplierId].shortBadge}</button>
+                  ))}
+                </div>
+                <p class="aw-tool-supplier-hint" data-supplier-hint aria-live="polite">
+                  {text.caliperHintPrefix} {SUPPLIERS[defaultThread.supplier].caliperHint[locale]} {SUPPLIERS[defaultThread.supplier].sourcingNote[locale]}
+                </p>
+                <label class="aw-tool-control-label" for="heat-caliper-input">{text.measureD1Label}</label>
+                <input
+                  class="input aw-tool-caliper-input"
+                  id="heat-caliper-input"
+                  type="number"
+                  data-caliper-input
+                  step="0.05"
+                  min="2"
+                  max="15"
+                  placeholder={text.measureD1Placeholder}
+                />
+                <div class="aw-tool-caliper-result" data-caliper-result aria-live="polite"></div>
+              </div>
+              <div class="aw-tool-diameter-groups" data-diameter-options>
                 <div class="aw-tool-diameter-group" data-thread-system="metric" role="group" aria-label={text.metricSizes}>
                   <span class="aw-tool-subsection-label">{text.metricSizes}</span>
                   <div class="aw-tool-diameter-pills">
@@ -156,11 +273,9 @@ const profileSilhouettes: Record<InsertStyle, string> = {
                       aria-disabled={compatible ? 'false' : 'true'}
                       disabled={!compatible}
                     >
-                      <svg viewBox="0 0 28 28" aria-hidden="true">
-                        <path d={profileSilhouettes[profileId]} />
-                      </svg>
+                      <svg viewBox="0 0 64 76" width="44" height="52" aria-hidden="true" set:html={profileArtwork[profileId]} />
                       <strong>{text.profileCards[profileId].title}</strong>
-                      <span>{text.profileCards[profileId].subtitle}</span>
+                      {profileId === '06_voron_spec' && <span class="aw-tool-profile-identifier">M3 × 5 × 4</span>}
                     </button>
                   );
                 })}
@@ -184,11 +299,9 @@ const profileSilhouettes: Record<InsertStyle, string> = {
                       aria-disabled={compatible ? 'false' : 'true'}
                       disabled={!compatible}
                     >
-                      <svg viewBox="0 0 28 28" aria-hidden="true">
-                        <path d={profileSilhouettes[profileId]} />
-                      </svg>
+                      <svg viewBox="0 0 64 76" width="44" height="52" aria-hidden="true" set:html={profileArtwork[profileId]} />
                       <strong>{text.profileCards[profileId].title}</strong>
-                      <span>{text.profileCards[profileId].subtitle}</span>
+                      {profileId === '06_voron_spec' && <span class="aw-tool-profile-identifier">M3 × 5 × 4</span>}
                     </button>
                   );
                 })}
@@ -236,10 +349,29 @@ const profileSilhouettes: Record<InsertStyle, string> = {
               <title id="heat-drawing-title">{text.drawingTitle}</title>
               <desc id="heat-drawing-desc">{text.drawingDescription}</desc>
               <defs>
-                <pattern id="hsi-calc-hatch-insert" width="8" height="8" patternUnits="userSpaceOnUse">
-                  <rect width="8" height="8" fill="color-mix(in srgb, var(--aw-accent) 14%, transparent)" />
-                  <path d="M-2 2 2-2 M0 8 8 0 M6 10 10 6" class="aw-tool-svg-insert-hatch-line" />
+                <linearGradient id="aw-hsi-main-brass" x1="10%" y1="0%" x2="90%" y2="0%">
+                  <stop offset="0%" stop-color="#9e6b19" />
+                  <stop offset="24%" stop-color="#f5dc9f" />
+                  <stop offset="52%" stop-color="#dba344" />
+                  <stop offset="78%" stop-color="#b88128" />
+                  <stop offset="100%" stop-color="#f0c878" />
+                </linearGradient>
+                <pattern id="aw-hsi-main-section-hatch" width="8" height="8" patternUnits="userSpaceOnUse">
+                  <rect width="8" height="8" fill="#d8a35d" />
+                  <path d="M-2 2 2-2 M0 8 8 0 M6 10 10 6" fill="none" stroke="#80501b" stroke-width="0.8" />
                 </pattern>
+                <pattern id="aw-hsi-main-knurl-left" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#704708" stroke-width="2" />
+                </pattern>
+                <pattern id="aw-hsi-main-knurl-right" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#704708" stroke-width="2" />
+                </pattern>
+                <pattern id="aw-hsi-main-knurl-straight" width="5" height="6" patternUnits="userSpaceOnUse">
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#704708" stroke-width="2" />
+                </pattern>
+                <clipPath id="aw-hsi-main-exterior-clip">
+                  <path data-svg="insert-exterior-clip" />
+                </clipPath>
                 <pattern id="hsi-calc-hatch-part-0" width="12" height="12" patternUnits="userSpaceOnUse">
                   <path d="M 0 6 H 12" class="aw-tool-svg-hatch-line" />
                 </pattern>
@@ -255,10 +387,14 @@ const profileSilhouettes: Record<InsertStyle, string> = {
               </defs>
               <path class="aw-tool-svg-insert-cutaway" data-svg="insert-left" />
               <path class="aw-tool-svg-insert-body" data-svg="insert-right" />
+              <path class="aw-tool-svg-knurl-pattern" data-svg="insert-knurl-pattern-left" fill="url(#aw-hsi-main-knurl-left)" clip-path="url(#aw-hsi-main-exterior-clip)" />
+              <path class="aw-tool-svg-knurl-pattern" data-svg="insert-knurl-pattern-right" fill="url(#aw-hsi-main-knurl-right)" clip-path="url(#aw-hsi-main-exterior-clip)" />
+              <path class="aw-tool-svg-knurl-pattern" data-svg="insert-knurl-pattern-straight" fill="url(#aw-hsi-main-knurl-straight)" clip-path="url(#aw-hsi-main-exterior-clip)" />
               <path class="aw-tool-svg-knurl-band" data-svg="insert-knurl-bands" />
               <path class="aw-tool-svg-groove" data-svg="insert-grooves" />
               <path class="aw-tool-svg-insert-bore" data-svg="insert-bore" />
               <path class="aw-tool-svg-thread-detail" data-svg="insert-thread-lines" />
+              <line class="aw-tool-svg-blind-floor" data-svg="insert-blind-floor" />
               <path class="aw-tool-svg-knurl-detail" data-svg="insert-knurl-lines" />
               <path class="aw-tool-svg-slot" data-svg="insert-slot" />
               <line class="aw-tool-svg-axis" data-svg="insert-axis" x1="205" x2="205" y1="47" y2="61" />

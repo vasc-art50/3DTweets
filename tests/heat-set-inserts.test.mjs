@@ -17,15 +17,20 @@ const module = { exports: {} };
 vm.runInNewContext(script, { exports: module.exports, module });
 const {
   calculateDesignParameters,
+  DEFAULT_SUPPLIER_ID,
   DEFAULT_QUICK_PRESET_ID,
   fromMillimeters,
   groupThreadsByDiameter,
   defaultThreadForUnit,
   inferUnitFromThread,
+  identifyInsertByCaliper,
+  insertDimensionCatalog,
   insertStyles,
   insertTemperatures,
   isProfileCompatibleWithSize,
   loadRecommendations,
+  normalizeSupplier,
+  normalizeUnitForSupplier,
   orientationRecommendations,
   preferredThreadForDiameter,
   PRIMARY_PROFILE_IDS,
@@ -36,7 +41,9 @@ const {
   threadCatalog,
   threadsForUnit,
   resolveThreadForUnit,
+  resolveSupplierThreadSelection,
   toMillimeters,
+  SUPPLIERS,
 } = module.exports;
 
 const expectedRows = [
@@ -69,7 +76,8 @@ const expectedRows = [
 ];
 
 test('contains the complete CNC Kitchen metric and UN dimension tables', () => {
-  const rows = Array.from(threadCatalog, (thread) => [
+  const cncKitchenThreads = threadCatalog.filter((thread) => thread.supplier === 'cnc-kitchen');
+  const rows = Array.from(cncKitchenThreads, (thread) => [
     thread.label,
     thread.lengthMm,
     thread.insertDiameterMm,
@@ -77,7 +85,8 @@ test('contains the complete CNC Kitchen metric and UN dimension tables', () => {
     thread.minWallMm,
   ]);
   assert.deepEqual(rows, expectedRows);
-  assert.equal(threadCatalog.length, 26);
+  assert.equal(cncKitchenThreads.length, 26);
+  assert.ok(cncKitchenThreads.every((thread) => thread.supplier === 'cnc-kitchen'));
 });
 test('converts displayed metric and imperial dimensions', () => {
   assert.equal(fromMillimeters(25.4, 'inch'), 1);
@@ -167,12 +176,251 @@ test('filters thread groups by unit and safely resolves unit switches and deep l
   assert.match(component, /data-thread-system="metric"/);
   assert.match(component, /data-thread-system="imperial"[^>]*hidden/);
   assert.match(component, /data-thread-summary aria-live="polite">M3×5\.7 · PETG/);
-  assert.match(calculator, /inferUnitFromThread\(rawThread\)/);
-  assert.match(calculator, /rawThread === null && !hasExplicitUnit\s*\?\s*defaultPreset\.threadId/s);
-  assert.match(calculator, /resolveThreadForUnit\(rawThread, unit\)/);
-  assert.match(calculator, /resolveThreadForUnit\(state\.thread, nextUnit\)/);
-  assert.match(calculator, /group\.hidden = group\.dataset\.threadSystem !== activeThreadSystem/);
-  assert.match(calculator, /threadSummary\.textContent = `\$\{summaryThread\} · \$\{state\.material\}`/);
+  assert.match(calculator, /inferUnitFromThread\(rawThread, supplier\)/);
+  assert.match(calculator, /resolveSupplierThreadSelection\(/);
+  assert.match(calculator, /threadDiameterGroupsForUnit\(state\.unit, state\.supplier\)/);
+  assert.match(calculator, /threadSummary\.textContent = `\$\{summaryThread\} · \$\{state\.material\} · \$\{SUPPLIERS\[state\.supplier\]\.shortBadge\}`/);
+  assert.match(calculator, /url\.searchParams\.set\('supplier', state\.supplier\)/);
+  assert.match(component, /data-diameter-options/);
+});
+
+test('defines localized supplier metadata and keeps supplier-specific dimensions separate', () => {
+  assert.equal(DEFAULT_SUPPLIER_ID, 'cnc-kitchen');
+  assert.deepEqual(Object.keys(SUPPLIERS).sort(), [
+    'cnc-kitchen',
+    'generic-wide',
+    'pem-industrial',
+    'voron',
+  ]);
+  for (const supplier of Object.values(SUPPLIERS)) {
+    assert.ok(supplier.label.en && supplier.label.cs);
+    assert.ok(supplier.shortBadge);
+    assert.ok(supplier.caliperHint.en && supplier.caliperHint.cs);
+    assert.ok(supplier.sourcingNote.en && supplier.sourcingNote.cs);
+    assert.ok(insertStyles[supplier.defaultProfileId]);
+  }
+
+  const voron = threadCatalog.find((thread) => thread.id === 'voron-m3x5x4');
+  assert.deepEqual(
+    [voron.supplier, voron.lengthMm, voron.insertDiameterMm, voron.holeDiameterMm, voron.minWallMm],
+    ['voron', 4, 5, 4.4, 1.8],
+  );
+  assert.equal(isProfileCompatibleWithSize(voron.id, '06_voron_spec'), true);
+
+  const genericM3 = Array.from(threadCatalog.filter((thread) => (
+    thread.supplier === 'generic-wide' && thread.label.startsWith('M3 ×')
+  )));
+  assert.deepEqual(
+    genericM3.map((thread) => [thread.lengthMm, thread.insertDiameterMm, thread.holeDiameterMm, thread.minWallMm]),
+    [[4, 5.2, 4.6, 1.9], [6, 5.2, 4.6, 1.9]],
+  );
+  const genericM2 = insertDimensionCatalog.find((dimension) => dimension.id === 'generic-wide-m2');
+  assert.deepEqual(
+    [genericM2.thread, genericM2.outerDiameterMm, genericM2.holeDiameterMm, genericM2.lengthMm],
+    ['M2', 3.5, 3.1, undefined],
+  );
+  const cncM4 = insertDimensionCatalog.find((dimension) => dimension.id === 'cnc-kitchen-m4-standard');
+  assert.deepEqual(
+    [cncM4.outerDiameterMm, cncM4.holeDiameterMm],
+    [6.3, 5.6],
+  );
+
+  const pemM4 = threadCatalog.find((thread) => thread.id === 'pem-industrial-m4x7_92');
+  assert.deepEqual(
+    [pemM4.lengthMm, pemM4.insertDiameterMm, pemM4.holeDiameterMm],
+    [7.92, 5.56, 5.16],
+  );
+  const pemQuarterInch = insertDimensionCatalog.find((dimension) => dimension.id === 'pem-industrial-1_4-20');
+  assert.deepEqual(
+    [pemQuarterInch.thread, pemQuarterInch.outerDiameterMm, pemQuarterInch.holeDiameterMm],
+    ['1/4"-20', 8.74, 8.13],
+  );
+});
+
+test('exposes complete English and Czech metadata for all four suppliers', () => {
+  const supplierIds = Object.keys(SUPPLIERS).sort();
+  assert.deepEqual(supplierIds, ['cnc-kitchen', 'generic-wide', 'pem-industrial', 'voron']);
+  for (const supplierId of supplierIds) {
+    const supplier = SUPPLIERS[supplierId];
+    for (const field of ['label', 'caliperHint', 'sourcingNote']) {
+      assert.equal(typeof supplier[field].en, 'string');
+      assert.ok(supplier[field].en.trim());
+      assert.equal(typeof supplier[field].cs, 'string');
+      assert.ok(supplier[field].cs.trim());
+    }
+    assert.ok(supplier.shortBadge.trim());
+    assert.ok(insertStyles[supplier.defaultProfileId]);
+  }
+});
+
+test('normalizes supplier, unit, thread, and length with deterministic fallbacks', () => {
+  assert.equal(normalizeSupplier('voron'), 'voron');
+  assert.equal(normalizeSupplier('unknown'), 'cnc-kitchen');
+  assert.equal(normalizeSupplier(null), 'cnc-kitchen');
+  assert.equal(normalizeUnitForSupplier('inch', 'voron'), 'mm');
+  assert.equal(normalizeUnitForSupplier('inch', 'generic-wide'), 'mm');
+  assert.equal(threadsForUnit('inch', 'voron').length, 0);
+  assert.deepEqual(
+    Array.from(threadDiameterGroupsForUnit('mm', 'generic-wide'), (group) => group.label),
+    ['M3', 'M4', 'M5'],
+  );
+  assert.equal(defaultThreadForUnit('mm', 'voron').id, 'voron-m3x5x4');
+  assert.equal(resolveThreadForUnit('m3x5_7', 'mm', 'generic-wide').id, 'generic-wide-m3x4');
+
+  const fallback = resolveSupplierThreadSelection('invalid', 'bad-unit', 'missing', 'missing-length');
+  assert.deepEqual(
+    [fallback.supplier, fallback.unit, fallback.thread, fallback.length.id],
+    ['cnc-kitchen', 'mm', 'M2', 'm2x3'],
+  );
+  const generic = resolveSupplierThreadSelection('generic-wide', 'inch', 'M3', 'missing-length');
+  assert.deepEqual(
+    [generic.supplier, generic.unit, generic.thread, generic.length.id],
+    ['generic-wide', 'mm', 'M3', 'generic-wide-m3x4'],
+  );
+  const explicitLength = resolveSupplierThreadSelection('generic-wide', 'mm', 'M3', 'generic-wide-m3x6');
+  assert.equal(explicitLength.length.id, 'generic-wide-m3x6');
+});
+
+test('filters supplier thread groups and resolves legacy thread URLs without a supplier parameter', () => {
+  const voronMetric = threadsForUnit('mm', 'voron');
+  const genericMetric = threadsForUnit('mm', 'generic-wide');
+  const pemMetric = threadsForUnit('mm', 'pem-industrial');
+  const pemImperial = threadsForUnit('inch', 'pem-industrial');
+  assert.deepEqual(Array.from(voronMetric, (thread) => thread.id), ['voron-m3x5x4']);
+  assert.deepEqual(Array.from(genericMetric, (thread) => thread.id), [
+    'generic-wide-m3x4',
+    'generic-wide-m3x6',
+    'generic-wide-m4x6',
+    'generic-wide-m5x8',
+  ]);
+  assert.ok(pemMetric.every((thread) => thread.supplier === 'pem-industrial'));
+  assert.equal(pemImperial.length, 0);
+
+  const legacyThread = resolveSupplierThreadSelection(
+    null,
+    inferUnitFromThread('1_4-20x6_4'),
+    '1_4-20x6_4',
+    '1_4-20x6_4',
+  );
+  assert.deepEqual(
+    [legacyThread.supplier, legacyThread.unit, legacyThread.length.id],
+    ['cnc-kitchen', 'inch', '1_4-20x6_4'],
+  );
+  const explicitUnitMismatch = resolveSupplierThreadSelection('generic-wide', 'mm', '1_4-20x6_4', '1_4-20x6_4');
+  assert.deepEqual(
+    [explicitUnitMismatch.supplier, explicitUnitMismatch.unit, explicitUnitMismatch.length.id],
+    ['generic-wide', 'mm', 'generic-wide-m3x4'],
+  );
+  assert.match(calculator, /params\.get\('supplier'\)/);
+  assert.match(calculator, /inferUnitFromThread\(rawThread, supplier\)/);
+  assert.match(calculator, /normalizeUnitForSupplier\(/);
+});
+
+test('switching a metric or inch selection to Voron falls back to its M3 specification', () => {
+  for (const priorSelection of [
+    { unit: 'mm', thread: 'm5x9_5' },
+    { unit: 'inch', thread: '1_4-20x6_4' },
+  ]) {
+    const selection = resolveSupplierThreadSelection(
+      'voron',
+      priorSelection.unit,
+      priorSelection.thread,
+      priorSelection.thread,
+    );
+    assert.deepEqual(
+      [
+        selection.supplier,
+        selection.unit,
+        selection.thread,
+        selection.length.insertDiameterMm,
+        selection.length.holeDiameterMm,
+      ],
+      ['voron', 'mm', 'M3', 5, 4.4],
+    );
+  }
+});
+
+test('caliper matching finds the expected CNC Kitchen, Voron, and marketplace M3 standards', () => {
+  const cncKitchen = identifyInsertByCaliper(4.6, 'M3');
+  assert.ok(cncKitchen.some((dimension) => (
+    dimension.supplier === 'cnc-kitchen' && dimension.outerDiameterMm === 4.6
+  )));
+
+  const voron = identifyInsertByCaliper(5.0, 'M3');
+  assert.ok(voron.some((dimension) => (
+    dimension.supplier === 'voron' && dimension.outerDiameterMm === 5
+  )));
+
+  const marketplace = identifyInsertByCaliper(5.2, 'M3');
+  assert.equal(marketplace[0].supplier, 'generic-wide');
+  assert.equal(marketplace[0].outerDiameterMm, 5.2);
+});
+
+test('supports explicit missing supplier wall guidance without inventing a value', () => {
+  const genericM4 = threadCatalog.find((thread) => thread.id === 'generic-wide-m4x6');
+  assert.ok(genericM4);
+  const parameters = calculateDesignParameters(genericM4, 'high', '90');
+  assert.equal(parameters.minWallMm, undefined);
+  assert.equal(parameters.perimeters, 9);
+  assert.match(calculator, /parameters\.minWallMm === undefined \? text\.minimumWallUnavailable/);
+  assert.match(component, /data-supplier=\{supplierId\}/);
+  assert.match(component, /'pem-industrial'/);
+  assert.match(component, /data-caliper-input/);
+  assert.match(component, /data-caliper-result/);
+  assert.match(styles, /\.aw-tool-caliper-match:disabled/);
+});
+
+test('renders localized workshop guidance and all seven engineering references', () => {
+  const references = [
+    'https://www.cnckitchen.com/s/CNCKitchen_Heat-Set-Insert-Dimensions-and-Design-Guidelines.pdf',
+    'https://www.cnckitchen.com/blog/threaded-inserts-for-3d-prints-cheap-vs-expensive',
+    'https://www.cnckitchen.com/blog/are-our-heat-set-insert-datasheets-wrong',
+    'https://www.ruthex.de/en/pages/cad-daten',
+    'https://www.pemnet.com/products-overview/products-threaded-inserts/threaded-inserts-ultrasonic-heat-staking-inserts/',
+    'https://kb-3d.com/store/img/cms/6.png',
+    'https://www.boellhoff.com/',
+  ];
+  const workshopValues = ['4.6 mm', '4.0 mm', '5.0 mm', '4.4 mm', '5.0–5.3 mm', 'D1 − 0.5 mm', '4–5', 'W min'];
+
+  for (const [page, title] of [
+    [englishPage, 'Workshop Experience: Branded vs. Marketplace Inserts'],
+    [czechPage, 'Zkušenosti z dílny: Značkové vložky vs. sady z tržišť'],
+  ]) {
+    assert.match(page, /class="box aw-card aw-tool-workshop-card"/);
+    assert.match(page, /class="aw-card-content aw-prose"/);
+    assert.ok(page.includes(title));
+    assert.match(page, /<ol class="aw-tweetone-references">/);
+    for (const value of workshopValues) assert.ok(page.includes(value), `${title} includes ${value}`);
+    for (const [index, reference] of references.entries()) {
+      assert.ok(page.includes(`id="ref-${index + 1}"`));
+      assert.ok(page.includes(reference));
+    }
+  }
+});
+
+test('identifies insert dimension records by measured outer diameter and optional thread', () => {
+  const genericM3 = identifyInsertByCaliper(5.2, 'M3');
+  assert.deepEqual(
+    Array.from(genericM3, ({ supplier, thread, lengthMm }) => [supplier, thread, lengthMm]),
+    [
+      ['generic-wide', 'M3', 4],
+      ['generic-wide', 'M3', 6],
+      ['cnc-kitchen', 'M3', 4],
+      ['voron', 'M3', 4],
+    ],
+  );
+
+  const closeM3 = identifyInsertByCaliper(4.7, 'M3', 0.25);
+  assert.deepEqual(
+    Array.from(closeM3.slice(0, 3), ({ supplier, lengthMm }) => [supplier, lengthMm]),
+    [['pem-industrial', 3.81], ['pem-industrial', 6.35], ['cnc-kitchen', 3]],
+  );
+  assert.deepEqual(
+    Array.from(identifyInsertByCaliper(4.78, '#4-40'), (dimension) => dimension.id),
+    ['pem-industrial-4-40', '4-40x3_6', '4-40x5_7'],
+  );
+  assert.deepEqual(Array.from(identifyInsertByCaliper(5.2, 'M4')), []);
+  assert.throws(() => identifyInsertByCaliper(4, undefined, -0.1), /Caliper tolerance/);
 });
 
 test('places material and load selectors between the CAD and slicer cards', () => {
@@ -371,9 +619,47 @@ test('defines all ten documented insert archetypes with localized design guidanc
   assert.equal(standardHigh.minWallMm, ruthexHigh.minWallMm);
 });
 
+test('renders brass profile miniatures and a clipped ISO half-section drawing', () => {
+  const artworkStart = component.indexOf('const profileArtwork: Record<InsertStyle, string> = {');
+  const artworkEnd = component.indexOf('\n};', artworkStart);
+  assert.ok(artworkStart >= 0 && artworkEnd > artworkStart);
+  const artwork = component.slice(artworkStart, artworkEnd);
+  const artworkIds = Array.from(artwork.matchAll(/^\s{2}'(\d{2}_[^']+)': `/gm), (match) => match[1]);
+  assert.deepEqual(artworkIds, [
+    '01_standard_dual_knurl',
+    '02_short_single_knurl',
+    '03_flanged_headed',
+    '04_long_triple_knurl',
+    '05_tapered_stepped',
+    '06_voron_spec',
+    '07_dual_knurl_smooth_pilot',
+    '08_blind_closed_end',
+    '09_press_fit_slotted',
+    '10_symmetrical_double_ended',
+  ]);
+  assert.equal((component.match(/<svg viewBox="0 0 64 76" width="44" height="52"/g) ?? []).length, 2);
+  assert.match(component, /set:html=\{profileArtwork\[profileId\]\}/);
+  assert.match(component, /id="aw-hsi-card-brass"/);
+  for (const id of ['left', 'right', 'straight']) {
+    assert.match(component, new RegExp(`id="aw-hsi-card-knurl-${id}"`));
+    assert.match(component, new RegExp(`id="aw-hsi-main-knurl-${id}"`));
+  }
+  assert.match(component, /id="aw-hsi-main-section-hatch"/);
+  assert.match(component, /id="aw-hsi-main-brass"/);
+  assert.match(component, /id="aw-hsi-main-exterior-clip"/);
+  assert.match(component, /data-svg="insert-knurl-pattern-straight"[^>]*fill="url\(#aw-hsi-main-knurl-straight\)"/);
+  assert.match(component, /data-svg="insert-blind-floor"/);
+  assert.match(calculator, /setAttr\('insert-blind-floor', 'visibility', profile\.hasClosedEnd \? 'visible' : 'hidden'\)/);
+  assert.match(calculator, /setAttr\('insert-left', 'fill', 'url\(#aw-hsi-main-section-hatch\)'\)/);
+  assert.match(styles, /\.aw-tool-profile-card-grid,\s*\.aw-tool-profile-more-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s);
+  assert.match(styles, /\.aw-tool-svg-insert-body\s*\{[^}]*fill:\s*url\(#aw-hsi-main-brass\)/s);
+  assert.match(styles, /\.aw-tool-svg-insert-cutaway\s*\{[^}]*fill:\s*url\(#aw-hsi-main-section-hatch\)/s);
+  assert.doesNotMatch(component, /profileSilhouettes|text\.profileCards\[profileId\]\.subtitle/);
+});
+
 test('keeps drawing width independent of thread and selects the insert height tier hatch', () => {
   for (const patternId of [
-    'hsi-calc-hatch-insert',
+    'aw-hsi-main-section-hatch',
     'hsi-calc-hatch-part-0',
     'hsi-calc-hatch-part-45',
     'hsi-calc-hatch-part-90',

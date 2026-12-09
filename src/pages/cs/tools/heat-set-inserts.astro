@@ -36,6 +36,45 @@ const text = ui.cs.heatSet;
           </article>
         </div>
       </div>
+      <article class="box aw-card aw-tool-workshop-card">
+        <div class="aw-card-content aw-prose">
+          <h3 class="title is-4">Zkušenosti z dílny: Značkové vložky vs. sady z tržišť</h3>
+          <ol>
+            <li>
+              <strong>Změřte vnější průměr (D1) před exportem STL/STEP.</strong>
+              Vložky CNC Kitchen/Ruthex M3 mají Ø 4.6 mm (D2 = 4.0 mm); Voron M3 má Ø 5.0 mm (D2 = 4.4 mm).
+              Sady M3 z AliExpressu/Allegro mívají Ø 5.0–5.3 mm; pro omezení štěpení vrstev použijte D2 ≈ D1 − 0.5 mm.
+              <a href="#ref-1" aria-label="Reference 1">[1]</a>
+              <a href="#ref-4" aria-label="Reference 4">[4]</a>
+              <a href="#ref-6" aria-label="Reference 6">[6]</a>
+            </li>
+            <li>
+              <strong>Přizpůsobte geometrii vroubkování zatížení.</strong>
+              Protilehlé šikmé vroubkování se středovou drážkou, používané u CNC Kitchen, Ruthex a PEM SI®, odolává krouticímu momentu i vytažení.
+              Levné vložky s přímým vroubkováním se mohou v PLA/PETG protáčet; hodí se pouze do lehce zatížených krytů.
+              <a href="#ref-2" aria-label="Reference 2">[2]</a>
+              <a href="#ref-3" aria-label="Reference 3">[3]</a>
+              <a href="#ref-5" aria-label="Reference 5">[5]</a>
+              <a href="#ref-7" aria-label="Reference 7">[7]</a>
+            </li>
+            <li>
+              <strong>Upřednostněte počet perimetrů před procentem výplně.</strong>
+              Použijte 4–5 perimetrů a dodržte W min, aby roztavený polymer dobře obepnul nálitek; nespoléhejte místo toho na vysokou výplň.
+              <a href="#ref-1" aria-label="Reference 1">[1]</a>
+            </li>
+          </ol>
+          <h3 class="title is-4">Technické reference a katalogy výrobců</h3>
+          <ol class="aw-tweetone-references">
+            <li id="ref-1">HERMANN, Stefan (CNC Kitchen). <cite>Heat-Set Insert Dimensions and Design Guidelines</cite> [online]. [cit. 2026-12-09]. Dostupné z: <a href="https://www.cnckitchen.com/s/CNCKitchen_Heat-Set-Insert-Dimensions-and-Design-Guidelines.pdf" target="_blank" rel="noopener noreferrer">cnckitchen.com</a>.</li>
+            <li id="ref-2">HERMANN, Stefan (CNC Kitchen). <cite>Threaded Inserts for 3D Prints – Cheap VS Expensive</cite> [online]. [cit. 2026-12-09]. Dostupné z: <a href="https://www.cnckitchen.com/blog/threaded-inserts-for-3d-prints-cheap-vs-expensive" target="_blank" rel="noopener noreferrer">cnckitchen.com</a>.</li>
+            <li id="ref-3">HERMANN, Stefan (CNC Kitchen). <cite>Are Our Heat-Set Insert Datasheets Wrong?</cite> [online]. [cit. 2026-12-09]. Dostupné z: <a href="https://www.cnckitchen.com/blog/are-our-heat-set-insert-datasheets-wrong" target="_blank" rel="noopener noreferrer">cnckitchen.com</a>.</li>
+            <li id="ref-4">RUTHEX GmbH. <cite>CAD Data &amp; Technical Specifications for Ruthex Threaded Inserts (RX Series)</cite> [online]. [cit. 2026-12-09]. Dostupné z: <a href="https://www.ruthex.de/en/pages/cad-daten" target="_blank" rel="noopener noreferrer">ruthex.de</a>.</li>
+            <li id="ref-5">PENNENGINEERING (PEM). <cite>SI® Ultrasonic / Heat-Staking Threaded Inserts for Plastics (Bulletin SI)</cite> [online]. [cit. 2026-12-09]. Dostupné z: <a href="https://www.pemnet.com/products-overview/products-threaded-inserts/threaded-inserts-ultrasonic-heat-staking-inserts/" target="_blank" rel="noopener noreferrer">pemnet.com</a>.</li>
+            <li id="ref-6">VORON DESIGN / KB-3D. <cite>Voron Design Heat-Set Insert Specification Chart (M3×5×4 Standard)</cite> [online]. [cit. 2026-12-09]. Dostupné z: <a href="https://kb-3d.com/store/img/cms/6.png" target="_blank" rel="noopener noreferrer">kb-3d.com</a>.</li>
+            <li id="ref-7">BÖLLHOFF GmbH. <cite>AMTEC® — Thread Technology for Plastics</cite> [online]. [cit. 2026-12-09]. Dostupné z: <a href="https://www.boellhoff.com/" target="_blank" rel="noopener noreferrer">boellhoff.com</a>.</li>
+          </ol>
+        </div>
+      </article>
     </div>
   </section>
 </BaseLayout>

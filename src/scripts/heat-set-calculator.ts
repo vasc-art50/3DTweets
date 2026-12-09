@@ -2,23 +2,28 @@ import {
   DEFAULT_QUICK_PRESET_ID,
   QUICK_PRESETS,
   SECONDARY_PROFILE_IDS,
+  SUPPLIERS,
   calculateDesignParameters,
+  defaultThreadForUnit,
   fromMillimeters,
   getThreadSpec,
+  identifyInsertByCaliper,
   inferUnitFromThread,
   insertStyleIds,
   insertStyles,
   isProfileCompatibleWithSize,
+  normalizeSupplier,
+  normalizeUnitForSupplier,
   preferredThreadForDiameter,
-  threadCatalog,
-  threadDiameterGroups,
+  resolveSupplierThreadSelection,
   threadsForUnit,
-  resolveThreadForUnit,
+  threadDiameterGroupsForUnit,
   insertTemperatures,
   type InsertMaterial,
   type InsertStyle,
   type LoadLevel,
   type PrintOrientation,
+  type SupplierId,
   type UnitSystem,
 } from '../data/heatSetInserts';
 import { ui } from '../i18n/ui';
@@ -36,6 +41,7 @@ interface CalculatorState {
   load: LoadLevel;
   material: InsertMaterial;
   orientation: PrintOrientation;
+  supplier: SupplierId;
   unit: UnitSystem;
 }
 
@@ -90,14 +96,29 @@ function initializeCalculator(): void {
   const params = new URLSearchParams(window.location.search);
   const defaultPreset = QUICK_PRESETS.find((preset) => preset.id === DEFAULT_QUICK_PRESET_ID);
   if (!defaultPreset) throw new Error('The default quick preset is missing from the insert catalog.');
+  const rawSupplier = params.get('supplier');
+  const supplier = normalizeSupplier(rawSupplier);
   const rawThread = params.get('thread');
-  const inferredUnit = inferUnitFromThread(rawThread) ?? defaultPreset.unit;
   const requestedUnit = params.get('unit');
   const hasExplicitUnit = isOneOf(requestedUnit, units);
-  const unit = readEnum(requestedUnit, units, inferredUnit);
-  let initialThread = rawThread === null && !hasExplicitUnit
+  const inferredUnit = inferUnitFromThread(rawThread, supplier) ?? defaultPreset.unit;
+  const requestedUnitForSupplier = normalizeUnitForSupplier(
+    isOneOf(requestedUnit, units) ? requestedUnit : inferredUnit,
+    supplier,
+  );
+  const useDefaultPreset = rawThread === null && !hasExplicitUnit && rawSupplier === null;
+  const requestedThread = useDefaultPreset
     ? defaultPreset.threadId
-    : resolveThreadForUnit(rawThread, unit).id;
+    : rawThread ?? defaultThreadForUnit(requestedUnitForSupplier, supplier).id;
+  const initialSelection = resolveSupplierThreadSelection(
+    rawSupplier,
+    requestedUnitForSupplier,
+    requestedThread,
+    requestedThread,
+  );
+  const unit = initialSelection.unit;
+  const selectedSupplier = initialSelection.supplier;
+  let initialThread = initialSelection.length.id;
   const rawStyle = params.get('profile');
   const styleAliases: Record<string, InsertStyle> = {
     ruthex: '01_standard_dual_knurl',
@@ -110,7 +131,8 @@ function initializeCalculator(): void {
     : readEnum(rawStyle, insertStyleIds, defaultPreset.profileId);
   const requestedFamily = readEnum(params.get('family'), threadFamilies, 'all');
   if (!matchesThreadFamily(initialThread, requestedFamily)) {
-    initialThread = threadsForUnit(unit).find((thread) => matchesThreadFamily(thread.id, requestedFamily))?.id ?? initialThread;
+    initialThread = threadsForUnit(unit, selectedSupplier)
+      .find((thread) => matchesThreadFamily(thread.id, requestedFamily))?.id ?? initialThread;
   }
   const compatibleInitialStyle = isProfileCompatibleWithSize(initialThread, initialStyle)
     ? initialStyle
@@ -121,6 +143,7 @@ function initializeCalculator(): void {
     load: readEnum(params.get('load'), loads, defaultPreset.load),
     material: readEnum(params.get('mat') ?? params.get('material'), materials, defaultPreset.material),
     orientation: readEnum(params.get('orient'), orientations, defaultPreset.orientation),
+    supplier: selectedSupplier,
     unit,
   };
   let profileMoreOpen = SECONDARY_PROFILE_IDS.includes(initialStyle);
@@ -154,6 +177,7 @@ function initializeCalculator(): void {
     const url = new URL(window.location.href);
     url.searchParams.set('unit', state.unit);
     url.searchParams.set('thread', state.thread);
+    url.searchParams.set('supplier', state.supplier);
     url.searchParams.set('family', threadFamily(state.thread));
     url.searchParams.set('profile', state.insertStyle);
     url.searchParams.set('load', state.load);
@@ -166,8 +190,70 @@ function initializeCalculator(): void {
     window.history.replaceState(window.history.state, '', url);
   };
 
+  const renderDiameterOptions = (): void => {
+    const container = select<HTMLElement>('[data-diameter-options]');
+    if (!container) throw new Error('The thread diameter options are missing.');
+    const groups = threadDiameterGroupsForUnit(state.unit, state.supplier);
+    const group = document.createElement('div');
+    group.className = 'aw-tool-diameter-group';
+    group.dataset.threadSystem = state.unit === 'mm' ? 'metric' : 'imperial';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', state.unit === 'mm' ? text.metricSizes : text.imperialSizes);
+    const label = document.createElement('span');
+    label.className = 'aw-tool-subsection-label';
+    label.textContent = state.unit === 'mm' ? text.metricSizes : text.imperialSizes;
+    const pills = document.createElement('div');
+    pills.className = 'aw-tool-diameter-pills';
+    for (const diameterGroup of groups) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'aw-tool-pill';
+      button.dataset.diameterGroup = diameterGroup.id;
+      button.setAttribute('aria-pressed', String(diameterGroup.threads.some((thread) => thread.id === state.thread)));
+      button.textContent = diameterGroup.label;
+      pills.append(button);
+    }
+    group.append(label, pills);
+    container.replaceChildren(group);
+  };
+
+  const renderCaliperMatches = (): void => {
+    const input = select<HTMLInputElement>('[data-caliper-input]');
+    const result = select<HTMLElement>('[data-caliper-result]');
+    if (!input || !result) throw new Error('The caliper matcher controls are missing.');
+    result.replaceChildren();
+    if (!input.value.trim()) return;
+
+    const measuredDiameter = input.valueAsNumber;
+    const matches = Number.isFinite(measuredDiameter) && input.checkValidity()
+      ? identifyInsertByCaliper(measuredDiameter)
+      : [];
+    if (matches.length === 0) {
+      result.textContent = text.caliperNoMatch;
+      return;
+    }
+
+    for (const dimension of matches) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'aw-tool-pill aw-tool-caliper-match';
+      button.dataset.caliperChoice = dimension.id;
+      button.dataset.caliperSupplier = dimension.supplier;
+      button.dataset.caliperUnit = dimension.unit;
+      button.textContent = `${SUPPLIERS[dimension.supplier].shortBadge} · ${dimension.label}`;
+      const thread = getThreadSpec(dimension.id, dimension.supplier);
+      if (!thread || dimension.lengthMm === undefined) {
+        button.disabled = true;
+        button.title = text.caliperLengthUnavailable;
+        button.append(` · ${text.caliperLengthUnavailable}`);
+      }
+      result.append(button);
+    }
+  };
+
   const renderLengthOptions = (): void => {
-    const group = threadDiameterGroups.find((item) => item.threads.some((thread) => thread.id === state.thread));
+    const group = threadDiameterGroupsForUnit(state.unit, state.supplier)
+      .find((item) => item.threads.some((thread) => thread.id === state.thread));
     if (!group) throw new Error(`Thread "${state.thread}" has no diameter group.`);
     const container = select<HTMLElement>('[data-length-options]');
     if (!container) throw new Error('The thread length pill container is missing.');
@@ -194,7 +280,7 @@ function initializeCalculator(): void {
   };
 
   const render = (flash = false): void => {
-    const thread = getThreadSpec(state.thread);
+    const thread = getThreadSpec(state.thread, state.supplier);
     if (!thread) throw new Error(`Thread "${state.thread}" is missing from the insert catalog.`);
     const profile = insertStyles[state.insertStyle];
     const parameters = calculateDesignParameters(thread, state.load, state.orientation, state.insertStyle);
@@ -210,7 +296,11 @@ function initializeCalculator(): void {
 
     setMetric('holeDiameter', `Ø ${format(dimensions.hole)}`, flash);
     setMetric('blindHoleDepth', format(parameters.holeDepthMm), flash);
-    setMetric('minimumWall', format(parameters.minWallMm), flash);
+    setMetric(
+      'minimumWall',
+      parameters.minWallMm === undefined ? text.minimumWallUnavailable : format(parameters.minWallMm),
+      flash,
+    );
     setMetric('perimeters', String(parameters.perimeters), flash);
     setMetric('temperature', `${insertTemperatures[state.material]} °C`, flash);
     setMetric('orientationAngle', `${state.orientation}°`, flash);
@@ -250,12 +340,16 @@ function initializeCalculator(): void {
         : profile.hasPilotTip
           ? profile.heightTier === 'short' ? 26 : 24
           : 0;
-    const bandCount = profile.id === '06_voron_spec' ? 1 : profile.knurlBands;
+    const bandCount = profile.isSlotted ? 2 : profile.knurlBands;
     const topLead = profile.hasFlange || profile.isSymmetrical ? 18 : 8;
     const bottomLead = profile.isSymmetrical ? 18 : pilotLength;
     const knurlStart = insertTop + topLead;
     const knurlEnd = insertBottom - bottomLead;
-    const bandGap = bandCount > 1 && profile.hasCenterGroove ? (bandCount === 3 ? 12 : 14) : 0;
+    const bandGap = bandCount > 1
+      ? profile.hasCenterGroove
+        ? bandCount === 3 ? 12 : 14
+        : profile.isSlotted || profile.id === '06_voron_spec' ? 8 : 0
+      : 0;
     const bandWidth = (knurlEnd - knurlStart - bandGap * (bandCount - 1)) / bandCount;
     const topShoulder = profile.hasFlange
       ? insertRadius + 8
@@ -345,9 +439,21 @@ function initializeCalculator(): void {
     }
     let knurlLines = '';
     let knurlBandPath = '';
+    const knurlPatternPaths: Record<'left' | 'right' | 'straight', string[]> = {
+      left: [],
+      right: [],
+      straight: [],
+    };
     for (let band = 0; band < bandCount; band += 1) {
       const start = knurlStart + band * (bandWidth + bandGap);
+      const end = start + bandWidth;
       const direction = band % 2 === 0 ? 1 : -1;
+      const knurlArea = `M ${centerX} ${start} H ${centerX + insertRadius + 2} V ${end} H ${centerX} Z`;
+      if (profile.isSlotted) {
+        knurlPatternPaths.straight.push(knurlArea);
+      } else {
+        knurlPatternPaths[band % 2 === 0 ? 'left' : 'right'].push(knurlArea);
+      }
       const markCount = Math.max(3, Math.floor(bandWidth / 12));
       for (let mark = 0; mark < markCount; mark += 1) {
         const y = start + bandWidth * (mark + 0.5) / markCount;
@@ -397,10 +503,19 @@ function initializeCalculator(): void {
     setAttr('center-axis', 'y2', partBottom + 28);
     setAttr('insert-left', 'd', halfInsertPath(-1));
     setAttr('insert-right', 'd', halfInsertPath(1));
+    setAttr('insert-exterior-clip', 'd', halfInsertPath(1));
+    setAttr('insert-knurl-pattern-left', 'd', knurlPatternPaths.left.join(' '));
+    setAttr('insert-knurl-pattern-right', 'd', knurlPatternPaths.right.join(' '));
+    setAttr('insert-knurl-pattern-straight', 'd', knurlPatternPaths.straight.join(' '));
     setAttr('insert-knurl-bands', 'd', knurlBandPath);
     setAttr('insert-grooves', 'd', groovePath);
     setAttr('insert-bore', 'd', borePath);
     setAttr('insert-thread-lines', 'd', threadLines);
+    setAttr('insert-blind-floor', 'x1', centerX - innerRadius);
+    setAttr('insert-blind-floor', 'x2', centerX);
+    setAttr('insert-blind-floor', 'y1', boreBottom);
+    setAttr('insert-blind-floor', 'y2', boreBottom);
+    setAttr('insert-blind-floor', 'visibility', profile.hasClosedEnd ? 'visible' : 'hidden');
     setAttr('insert-knurl-lines', 'd', knurlLines);
     setAttr('insert-slot', 'd', `M ${centerX + insertRadius * 0.12} ${knurlStart} L ${centerX + insertRadius * 0.12} ${insertBottom - pilotLength}`);
     setAttr('insert-slot', 'visibility', profile.isSlotted ? 'visible' : 'hidden');
@@ -530,6 +645,9 @@ function initializeCalculator(): void {
     setAttr('minimum-wall-boundary', 'x2', minimumWallEnd);
     setAttr('minimum-wall-boundary', 'y1', partTop);
     setAttr('minimum-wall-boundary', 'y2', partBottom);
+    const minWallVisibility = parameters.minWallMm === undefined ? 'hidden' : 'visible';
+    setAttr('min-wall-zone', 'visibility', minWallVisibility);
+    setAttr('minimum-wall-boundary', 'visibility', minWallVisibility);
     setAttr('wall-dimension', 'x1', centerX + holeRadius);
     setAttr('wall-dimension', 'x2', minimumWallEnd);
     setAttr('wall-dimension', 'y1', bottomDimensionY);
@@ -537,21 +655,30 @@ function initializeCalculator(): void {
     setAttr('wall-label', 'x', centerX + holeRadius + 20);
     setAttr('wall-label', 'y', bottomDimensionY + 19);
     setText('wall-label', 'W min');
+    setAttr('wall-dimension', 'visibility', minWallVisibility);
+    setAttr('wall-label', 'visibility', minWallVisibility);
     root.querySelector<SVGSVGElement>('svg[role="img"]')?.setAttribute(
       'viewBox',
       `0 10 360 ${tier.viewBoxHeight}`,
     );
 
     setAttr('section-part', 'fill', `url(#hsi-calc-hatch-part-${state.orientation})`);
-    setAttr('insert-left', 'fill', 'url(#hsi-calc-hatch-insert)');
+    setAttr('insert-left', 'fill', 'url(#aw-hsi-main-section-hatch)');
 
     root.querySelectorAll<HTMLButtonElement>('[data-unit]').forEach((button) => {
+      const option = units.find((value) => value === button.dataset.unit);
+      const available = Boolean(option && threadDiameterGroupsForUnit(option, state.supplier).length > 0);
+      button.disabled = !available;
+      button.setAttribute('aria-disabled', String(!available));
       button.setAttribute('aria-pressed', String(button.dataset.unit === state.unit));
     });
-    const activeThreadSystem = state.unit === 'mm' ? 'metric' : 'imperial';
-    root.querySelectorAll<HTMLElement>('[data-thread-system]').forEach((group) => {
-      group.hidden = group.dataset.threadSystem !== activeThreadSystem;
+    root.querySelectorAll<HTMLButtonElement>('[data-supplier]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.supplier === state.supplier));
     });
+    const supplierHint = select<HTMLElement>('[data-supplier-hint]');
+    if (!supplierHint) throw new Error('The active supplier hint is missing.');
+    const supplier = SUPPLIERS[state.supplier];
+    supplierHint.textContent = `${text.caliperHintPrefix} ${supplier.caliperHint[locale]} ${supplier.sourcingNote[locale]}`;
     const threadSummary = select<HTMLElement>('[data-thread-summary]');
     if (!threadSummary) throw new Error('The active thread summary is missing.');
     const summaryLength = formatLength(thread.lengthMm, state.unit, locale)
@@ -561,11 +688,12 @@ function initializeCalculator(): void {
     const summaryThread = thread.id === 'm3x5x4-voron'
       ? thread.label.replace(/\s+×\s*/g, '×').replace(/\s+\(Voron\)$/, '')
       : `${nominalThread}×${summaryLength}`;
-    threadSummary.textContent = `${summaryThread} · ${state.material}`;
+    threadSummary.textContent = `${summaryThread} · ${state.material} · ${SUPPLIERS[state.supplier].shortBadge}`;
     root.querySelectorAll<HTMLButtonElement>('[data-quick-preset]').forEach((button) => {
       const preset = QUICK_PRESETS.find((item) => item.id === button.dataset.quickPreset);
       button.setAttribute('aria-pressed', String(Boolean(
         preset
+        && getThreadSpec(preset.threadId)?.supplier === state.supplier
         && preset.threadId === state.thread
         && preset.profileId === state.insertStyle
         && preset.material === state.material
@@ -581,7 +709,9 @@ function initializeCalculator(): void {
       if (!badge) throw new Error(`The hole-diameter badge for preset "${preset.id}" is missing.`);
       badge.textContent = `Ø ${formatLength(presetThread.holeDiameterMm, state.unit, locale)}`;
     }
-    const selectedDiameterGroup = threadDiameterGroups.find((group) => group.threads.some((item) => item.id === state.thread));
+    renderDiameterOptions();
+    const selectedDiameterGroup = threadDiameterGroupsForUnit(state.unit, state.supplier)
+      .find((group) => group.threads.some((item) => item.id === state.thread));
     if (!selectedDiameterGroup) throw new Error(`Thread "${state.thread}" has no diameter group.`);
     root.querySelectorAll<HTMLButtonElement>('[data-diameter-group]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.diameterGroup === selectedDiameterGroup.id));
@@ -612,17 +742,28 @@ function initializeCalculator(): void {
     syncUrl();
   };
 
+  const caliperInput = select<HTMLInputElement>('[data-caliper-input]');
+  if (!caliperInput) throw new Error('The caliper matcher input is missing.');
+  caliperInput.addEventListener('input', renderCaliperMatches);
+
   root.querySelectorAll<HTMLButtonElement>('[data-unit]').forEach((button) => {
     button.addEventListener('click', () => {
       const nextUnit = units.find((value) => value === button.dataset.unit);
       if (!nextUnit || nextUnit === state.unit) return;
-      state.unit = nextUnit;
-      const nextThread = resolveThreadForUnit(state.thread, nextUnit);
-      if (nextThread.id !== state.thread) {
-        state.thread = nextThread.id;
-        if (!isProfileCompatibleWithSize(state.thread, state.insertStyle)) {
-          state.insertStyle = defaultProfileForThread(state.thread);
-        }
+      const normalizedUnit = normalizeUnitForSupplier(nextUnit, state.supplier);
+      if (normalizedUnit === state.unit) return;
+      const selection = resolveSupplierThreadSelection(
+        state.supplier,
+        normalizedUnit,
+        state.thread,
+        state.thread,
+      );
+      state.unit = selection.unit;
+      state.thread = selection.length.id === state.thread
+        ? selection.length.id
+        : defaultThreadForUnit(state.unit, state.supplier).id;
+      if (!isProfileCompatibleWithSize(state.thread, state.insertStyle)) {
+        state.insertStyle = defaultProfileForThread(state.thread);
       }
       render(true);
     });
@@ -648,9 +789,42 @@ function initializeCalculator(): void {
     const button = event.target.closest<HTMLButtonElement>('button');
     if (!button || !root.contains(button) || button.disabled) return;
 
+    const selectedSupplier = button.dataset.supplier;
+    if (selectedSupplier) {
+      const nextSupplier = normalizeSupplier(selectedSupplier);
+      const nextUnit = normalizeUnitForSupplier(state.unit, nextSupplier);
+      const selection = resolveSupplierThreadSelection(nextSupplier, nextUnit, state.thread, state.thread);
+      state.supplier = nextSupplier;
+      state.unit = selection.unit;
+      state.thread = selection.length.id;
+      if (!isProfileCompatibleWithSize(state.thread, state.insertStyle)) {
+        state.insertStyle = defaultProfileForThread(state.thread);
+      }
+      render(true);
+      return;
+    }
+
+    const caliperChoice = button.dataset.caliperChoice;
+    if (caliperChoice) {
+      const caliperSupplier = normalizeSupplier(button.dataset.caliperSupplier);
+      const thread = getThreadSpec(caliperChoice, caliperSupplier);
+      if (!thread) return;
+      state.supplier = caliperSupplier;
+      state.unit = button.dataset.caliperUnit === 'inch' ? 'inch' : 'mm';
+      state.thread = thread.id;
+      if (!isProfileCompatibleWithSize(state.thread, state.insertStyle)) {
+        state.insertStyle = defaultProfileForThread(state.thread);
+      }
+      render(true);
+      return;
+    }
+
     const preset = QUICK_PRESETS.find((item) => item.id === button.dataset.quickPreset);
     if (preset) {
       state.thread = preset.threadId;
+      const presetThread = getThreadSpec(preset.threadId);
+      if (!presetThread) throw new Error(`Thread "${preset.threadId}" for preset "${preset.id}" is missing from the insert catalog.`);
+      state.supplier = presetThread.supplier;
       state.insertStyle = preset.profileId;
       state.material = preset.material;
       state.load = preset.load;
@@ -660,7 +834,8 @@ function initializeCalculator(): void {
       return;
     }
 
-    const diameterGroup = threadDiameterGroups.find((group) => group.id === button.dataset.diameterGroup);
+    const diameterGroup = threadDiameterGroupsForUnit(state.unit, state.supplier)
+      .find((group) => group.id === button.dataset.diameterGroup);
     if (diameterGroup) {
       state.thread = preferredThreadForDiameter(diameterGroup).id;
       if (!isProfileCompatibleWithSize(state.thread, state.insertStyle)) {
@@ -670,7 +845,7 @@ function initializeCalculator(): void {
       return;
     }
 
-    const selectedThread = getThreadSpec(button.dataset.threadChoice ?? '');
+    const selectedThread = getThreadSpec(button.dataset.threadChoice ?? '', state.supplier);
     if (selectedThread) {
       state.thread = selectedThread.id;
       if (!isProfileCompatibleWithSize(state.thread, state.insertStyle)) {
