@@ -195,7 +195,6 @@ test('defines localized supplier metadata and keeps supplier-specific dimensions
   for (const supplier of Object.values(SUPPLIERS)) {
     assert.ok(supplier.label.en && supplier.label.cs);
     assert.ok(supplier.shortBadge);
-    assert.ok(supplier.caliperHint.en && supplier.caliperHint.cs);
     assert.ok(supplier.sourcingNote.en && supplier.sourcingNote.cs);
     assert.ok(insertStyles[supplier.defaultProfileId]);
   }
@@ -242,7 +241,7 @@ test('exposes complete English and Czech metadata for all four suppliers', () =>
   assert.deepEqual(supplierIds, ['cnc-kitchen', 'generic-wide', 'pem-industrial', 'voron']);
   for (const supplierId of supplierIds) {
     const supplier = SUPPLIERS[supplierId];
-    for (const field of ['label', 'caliperHint', 'sourcingNote']) {
+    for (const field of ['label', 'sourcingNote']) {
       assert.equal(typeof supplier[field].en, 'string');
       assert.ok(supplier[field].en.trim());
       assert.equal(typeof supplier[field].cs, 'string');
@@ -365,9 +364,11 @@ test('supports explicit missing supplier wall guidance without inventing a value
   assert.match(calculator, /parameters\.minWallMm === undefined \? text\.minimumWallUnavailable/);
   assert.match(component, /data-supplier=\{supplierId\}/);
   assert.match(component, /'pem-industrial'/);
-  assert.match(component, /data-caliper-input/);
-  assert.match(component, /data-caliper-result/);
-  assert.match(styles, /\.aw-tool-caliper-match:disabled/);
+  assert.doesNotMatch(component, /data-caliper-|heat-caliper-input|caliperHintPrefix|measureD1/);
+  assert.doesNotMatch(calculator, /caliper|identifyInsertByCaliper/i);
+  assert.doesNotMatch(styles, /\.aw-tool-caliper-/);
+  assert.match(component, /SUPPLIERS\[defaultThread\.supplier\]\.sourcingNote\[locale\]/);
+  assert.match(calculator, /supplierHint\.textContent = SUPPLIERS\[state\.supplier\]\.sourcingNote\[locale\]/);
 });
 
 test('renders localized workshop guidance and all seven engineering references', () => {

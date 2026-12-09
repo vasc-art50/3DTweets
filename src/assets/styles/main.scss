@@ -72,6 +72,13 @@
   --aw-status-ok: #4ade80;
   --aw-status-warning: #facc15;
   --aw-status-danger: #fb7185;
+  --aw-hsi-polymer: #18202c;
+  --aw-hsi-infill: #475569;
+  --aw-hsi-section-stroke: #94a3b8;
+  --aw-hsi-shell: #334155;
+  --aw-hsi-shell-line: #94a3b8;
+  --aw-hsi-wall-fill: rgba(16, 185, 129, 0.24);
+  --aw-hsi-wall-stroke: #34d399;
 }
 
 [data-theme='light'] {
@@ -91,6 +98,13 @@
   --aw-status-ok: #15803d;
   --aw-status-warning: #a16207;
   --aw-status-danger: #b91c1c;
+  --aw-hsi-polymer: #f8fafc;
+  --aw-hsi-infill: #94a3b8;
+  --aw-hsi-section-stroke: #475569;
+  --aw-hsi-shell: #cbd5e1;
+  --aw-hsi-shell-line: #475569;
+  --aw-hsi-wall-fill: rgba(16, 185, 129, 0.22);
+  --aw-hsi-wall-stroke: #047857;
 }
 
 // Match native form controls and scrollbars to the active theme.
@@ -1085,43 +1099,6 @@ $aw-section-inline-padding-mobile: 1.25rem;
     overflow-wrap: anywhere;
   }
 
-  .aw-tool-caliper-input {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    color: var(--aw-text);
-    background: var(--aw-surface);
-    border-color: var(--aw-border);
-  }
-
-  .aw-tool-caliper-input:focus {
-    border-color: var(--aw-accent);
-    box-shadow: 0 0 0 0.125em color-mix(in srgb, var(--aw-accent) 25%, transparent);
-  }
-
-  .aw-tool-caliper-result {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    min-width: 0;
-    color: var(--aw-ink-muted);
-    font-size: 0.68rem;
-    overflow-wrap: anywhere;
-  }
-
-  .aw-tool-caliper-match {
-    flex: 0 1 auto;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
-
-  .aw-tool-caliper-match:disabled {
-    color: var(--aw-ink-muted);
-    background: var(--aw-surface-raised);
-    cursor: not-allowed;
-    opacity: 0.8;
-  }
-
   .aw-tool-diameter-groups {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1448,9 +1425,7 @@ $aw-section-inline-padding-mobile: 1.25rem;
   }
 
   .aw-tool-svg-part {
-    fill: var(--aw-ink-soft);
-    stroke: var(--aw-ink);
-    stroke-width: 1.5;
+    stroke: none;
   }
 
   .aw-tool-svg-cavity {
@@ -1671,6 +1646,49 @@ $aw-section-inline-padding-mobile: 1.25rem;
 
   .aw-tool-svg-cavity {
     fill: var(--aw-surface-raised);
+    stroke: none;
+  }
+
+  .aw-tool-svg-polymer-base {
+    fill: var(--aw-hsi-polymer);
+  }
+
+  .aw-tool-svg-infill {
+    fill: url(#aw-hsi-infill-grid);
+  }
+
+  .aw-tool-svg-infill-line {
+    fill: none;
+    stroke: var(--aw-hsi-infill);
+    stroke-width: 0.9;
+  }
+
+  .aw-tool-svg-section-outline {
+    fill: none;
+    stroke: var(--aw-hsi-section-stroke);
+    stroke-width: 1.4;
+  }
+
+  .aw-tool-svg-shell-band,
+  .aw-tool-svg-shell-line,
+  .aw-tool-svg-wall-shells {
+    fill: none;
+    stroke-linejoin: round;
+  }
+
+  .aw-tool-svg-shell-band {
+    stroke: var(--aw-hsi-shell);
+    stroke-width: 4.5;
+  }
+
+  .aw-tool-svg-shell-line {
+    stroke: var(--aw-hsi-shell-line);
+    stroke-width: 0.9;
+  }
+
+  .aw-tool-svg-wall-shells {
+    stroke: var(--aw-hsi-wall-stroke);
+    stroke-width: 0.9;
   }
 
   .aw-tool-svg-insert-cutaway {
@@ -1755,8 +1773,9 @@ $aw-section-inline-padding-mobile: 1.25rem;
   }
 
   .aw-tool-svg-min-wall-zone {
-    fill: color-mix(in srgb, var(--aw-status-ok) 22%, transparent);
-    stroke: none;
+    fill: var(--aw-hsi-wall-fill);
+    stroke: var(--aw-hsi-wall-stroke);
+    stroke-width: 1.4;
   }
 
   .aw-tool-svg-heading {
@@ -1803,6 +1822,10 @@ $aw-section-inline-padding-mobile: 1.25rem;
     stroke: var(--aw-ink-muted);
     stroke-dasharray: 8 5 2 5;
     stroke-width: 1;
+  }
+
+  [data-svg='minimum-wall-boundary'] {
+    stroke: none;
   }
 
   [data-svg='center-axis'] {

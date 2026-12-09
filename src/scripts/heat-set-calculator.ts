@@ -7,7 +7,6 @@ import {
   defaultThreadForUnit,
   fromMillimeters,
   getThreadSpec,
-  identifyInsertByCaliper,
   inferUnitFromThread,
   insertStyleIds,
   insertStyles,
@@ -215,40 +214,6 @@ function initializeCalculator(): void {
     }
     group.append(label, pills);
     container.replaceChildren(group);
-  };
-
-  const renderCaliperMatches = (): void => {
-    const input = select<HTMLInputElement>('[data-caliper-input]');
-    const result = select<HTMLElement>('[data-caliper-result]');
-    if (!input || !result) throw new Error('The caliper matcher controls are missing.');
-    result.replaceChildren();
-    if (!input.value.trim()) return;
-
-    const measuredDiameter = input.valueAsNumber;
-    const matches = Number.isFinite(measuredDiameter) && input.checkValidity()
-      ? identifyInsertByCaliper(measuredDiameter)
-      : [];
-    if (matches.length === 0) {
-      result.textContent = text.caliperNoMatch;
-      return;
-    }
-
-    for (const dimension of matches) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'aw-tool-pill aw-tool-caliper-match';
-      button.dataset.caliperChoice = dimension.id;
-      button.dataset.caliperSupplier = dimension.supplier;
-      button.dataset.caliperUnit = dimension.unit;
-      button.textContent = `${SUPPLIERS[dimension.supplier].shortBadge} · ${dimension.label}`;
-      const thread = getThreadSpec(dimension.id, dimension.supplier);
-      if (!thread || dimension.lengthMm === undefined) {
-        button.disabled = true;
-        button.title = text.caliperLengthUnavailable;
-        button.append(` · ${text.caliperLengthUnavailable}`);
-      }
-      result.append(button);
-    }
   };
 
   const renderLengthOptions = (): void => {
@@ -574,7 +539,7 @@ function initializeCalculator(): void {
       'd',
       `M ${centerX - 4.95} ${badgeY + 36} H ${centerX + 4.95} V ${partTop - 10} H ${centerX + 18.15} L ${centerX} ${partTop + 2} L ${centerX - 18.15} ${partTop - 10} H ${centerX - 4.95} Z`,
     );
-    const blindHoleLabelX = centerX - holeRadius / 2;
+    const blindHoleLabelX = profile.hasClosedEnd ? centerX : centerX - holeRadius / 2;
     const blindHoleLabelY = partTop + (blindHoleBottom - partTop) / 2;
     setAttr('blind-hole-label', 'x', blindHoleLabelX);
     setAttr('blind-hole-label', 'y', blindHoleLabelY);
@@ -592,11 +557,30 @@ function initializeCalculator(): void {
     setAttr('section-part', 'y', partTop);
     setAttr('section-part', 'width', Math.max(1, edgeX - partLeft));
     setAttr('section-part', 'height', partBottom - partTop);
+    for (const layer of ['polymer-base', 'polymer-infill']) {
+      setAttr(layer, 'x', partLeft);
+      setAttr(layer, 'y', partTop);
+      setAttr(layer, 'width', Math.max(1, edgeX - partLeft));
+      setAttr(layer, 'height', partBottom - partTop);
+    }
     setAttr('min-wall-zone', 'x', centerX + holeRadius);
     setAttr('min-wall-zone', 'y', partTop);
     setAttr('min-wall-zone', 'width', 40);
     setAttr('min-wall-zone', 'height', partBottom - partTop);
     setAttr('section-cavity', 'd', cavityPath);
+    const leftHole = centerX - holeRadius;
+    const rightHole = centerX + holeRadius;
+    const sectionOutline = profile.hasClosedEnd
+      ? `M ${partLeft} ${partTop} H ${centerX - holeMouthRadius} L ${leftHole} ${chamferY} V ${blindHoleBottom} H ${rightHole} V ${chamferY} L ${centerX + holeMouthRadius} ${partTop} H ${edgeX} V ${partBottom} H ${partLeft} Z`
+      : `M ${partLeft} ${partTop} H ${centerX - holeMouthRadius} L ${leftHole} ${chamferY} V ${blindHoleBottom} H ${centerX} V ${partBottom} H ${partLeft} Z`;
+    const shellPath = `M ${centerX - holeMouthRadius - 2.25} ${partTop} L ${leftHole - 2.25} ${chamferY} V ${blindHoleBottom + 2.25} H ${profile.hasClosedEnd ? rightHole + 2.25 : centerX}`
+      + (profile.hasClosedEnd ? ` V ${chamferY} L ${centerX + holeMouthRadius + 2.25} ${partTop}` : '');
+    setAttr('section-outline', 'd', sectionOutline);
+    setAttr('shell-band', 'd', shellPath);
+    setAttr('shell-line', 'd', shellPath);
+    setAttr('wall-shells', 'd', [8, 20, 32]
+      .map((offset) => `M ${rightHole + offset} ${partTop} V ${partBottom}`)
+      .join(' '));
     setAttr('part-edge', 'x1', edgeX);
     setAttr('part-edge', 'x2', edgeX);
     setAttr('part-edge', 'y1', partTop);
@@ -622,8 +606,8 @@ function initializeCalculator(): void {
     setAttr('hole-label', 'x', centerX);
     setAttr('hole-label', 'y', bottomDimensionY + 19);
     setText('hole-label', '\u00D8 D2');
-    const depthDimensionX = partLeft + 24;
-    const depthLabelX = depthDimensionX - 8;
+    const depthDimensionX = partLeft - 14;
+    const depthLabelX = depthDimensionX - 12;
     const depthLabelY = partTop + (blindHoleBottom - partTop) / 2;
     setAttr('depth-dimension', 'x1', depthDimensionX);
     setAttr('depth-dimension', 'x2', depthDimensionX);
@@ -647,6 +631,7 @@ function initializeCalculator(): void {
     setAttr('minimum-wall-boundary', 'y2', partBottom);
     const minWallVisibility = parameters.minWallMm === undefined ? 'hidden' : 'visible';
     setAttr('min-wall-zone', 'visibility', minWallVisibility);
+    setAttr('wall-shells', 'visibility', minWallVisibility);
     setAttr('minimum-wall-boundary', 'visibility', minWallVisibility);
     setAttr('wall-dimension', 'x1', centerX + holeRadius);
     setAttr('wall-dimension', 'x2', minimumWallEnd);
@@ -677,8 +662,7 @@ function initializeCalculator(): void {
     });
     const supplierHint = select<HTMLElement>('[data-supplier-hint]');
     if (!supplierHint) throw new Error('The active supplier hint is missing.');
-    const supplier = SUPPLIERS[state.supplier];
-    supplierHint.textContent = `${text.caliperHintPrefix} ${supplier.caliperHint[locale]} ${supplier.sourcingNote[locale]}`;
+    supplierHint.textContent = SUPPLIERS[state.supplier].sourcingNote[locale];
     const threadSummary = select<HTMLElement>('[data-thread-summary]');
     if (!threadSummary) throw new Error('The active thread summary is missing.');
     const summaryLength = formatLength(thread.lengthMm, state.unit, locale)
@@ -742,10 +726,6 @@ function initializeCalculator(): void {
     syncUrl();
   };
 
-  const caliperInput = select<HTMLInputElement>('[data-caliper-input]');
-  if (!caliperInput) throw new Error('The caliper matcher input is missing.');
-  caliperInput.addEventListener('input', renderCaliperMatches);
-
   root.querySelectorAll<HTMLButtonElement>('[data-unit]').forEach((button) => {
     button.addEventListener('click', () => {
       const nextUnit = units.find((value) => value === button.dataset.unit);
@@ -797,21 +777,6 @@ function initializeCalculator(): void {
       state.supplier = nextSupplier;
       state.unit = selection.unit;
       state.thread = selection.length.id;
-      if (!isProfileCompatibleWithSize(state.thread, state.insertStyle)) {
-        state.insertStyle = defaultProfileForThread(state.thread);
-      }
-      render(true);
-      return;
-    }
-
-    const caliperChoice = button.dataset.caliperChoice;
-    if (caliperChoice) {
-      const caliperSupplier = normalizeSupplier(button.dataset.caliperSupplier);
-      const thread = getThreadSpec(caliperChoice, caliperSupplier);
-      if (!thread) return;
-      state.supplier = caliperSupplier;
-      state.unit = button.dataset.caliperUnit === 'inch' ? 'inch' : 'mm';
-      state.thread = thread.id;
       if (!isProfileCompatibleWithSize(state.thread, state.insertStyle)) {
         state.insertStyle = defaultProfileForThread(state.thread);
       }

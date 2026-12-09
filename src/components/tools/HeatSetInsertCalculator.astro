@@ -198,20 +198,8 @@ const profileArtwork: Record<InsertStyle, string> = {
                   ))}
                 </div>
                 <p class="aw-tool-supplier-hint" data-supplier-hint aria-live="polite">
-                  {text.caliperHintPrefix} {SUPPLIERS[defaultThread.supplier].caliperHint[locale]} {SUPPLIERS[defaultThread.supplier].sourcingNote[locale]}
+                  {SUPPLIERS[defaultThread.supplier].sourcingNote[locale]}
                 </p>
-                <label class="aw-tool-control-label" for="heat-caliper-input">{text.measureD1Label}</label>
-                <input
-                  class="input aw-tool-caliper-input"
-                  id="heat-caliper-input"
-                  type="number"
-                  data-caliper-input
-                  step="0.05"
-                  min="2"
-                  max="15"
-                  placeholder={text.measureD1Placeholder}
-                />
-                <div class="aw-tool-caliper-result" data-caliper-result aria-live="polite"></div>
               </div>
               <div class="aw-tool-diameter-groups" data-diameter-options>
                 <div class="aw-tool-diameter-group" data-thread-system="metric" role="group" aria-label={text.metricSizes}>
@@ -372,6 +360,9 @@ const profileArtwork: Record<InsertStyle, string> = {
                 <clipPath id="aw-hsi-main-exterior-clip">
                   <path data-svg="insert-exterior-clip" />
                 </clipPath>
+                <pattern id="aw-hsi-infill-grid" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                  <path d="M 8 0 H 0 V 8" class="aw-tool-svg-infill-line" />
+                </pattern>
                 <pattern id="hsi-calc-hatch-part-0" width="12" height="12" patternUnits="userSpaceOnUse">
                   <path d="M 0 6 H 12" class="aw-tool-svg-hatch-line" />
                 </pattern>
@@ -411,16 +402,22 @@ const profileArtwork: Record<InsertStyle, string> = {
               <rect class="aw-tool-svg-d2-pill" data-svg="hole-badge" x="167" y="274" width="76" height="24" rx="12" />
               <text class="aw-tool-svg-pill-label" data-svg="hole-badge-label" x="205" y="291" text-anchor="middle">Ø D2</text>
 
-              <rect class="aw-tool-svg-part" data-svg="section-part" fill="url(#hsi-calc-hatch-part-0)" />
-              <rect class="aw-tool-svg-min-wall-zone" data-svg="min-wall-zone" />
-              <path class="aw-tool-svg-cavity" data-svg="section-cavity" />
+              <rect class="aw-tool-svg-polymer-base" data-svg="polymer-base" x="95" y="350" width="220" height="185" />
+              <rect class="aw-tool-svg-infill" data-svg="polymer-infill" x="95" y="350" width="220" height="185" />
+              <rect class="aw-tool-svg-part" data-svg="section-part" x="95" y="350" width="220" height="185" fill="url(#hsi-calc-hatch-part-0)" />
+              <rect class="aw-tool-svg-min-wall-zone" data-svg="min-wall-zone" x="269" y="350" width="40" height="185" />
+              <path class="aw-tool-svg-cavity" data-svg="section-cavity" d="M 205 350 L 133 350 L 141 358 L 141 515 L 205 515 Z M 205 350 L 277 350 L 269 358 L 269 545 L 205 545 Z" />
+              <path class="aw-tool-svg-section-outline" data-svg="section-outline" d="M 95 350 H 133 L 141 358 V 515 H 205 V 535 H 95 Z" />
+              <path class="aw-tool-svg-shell-band" data-svg="shell-band" d="M 130.75 350 L 138.75 358 V 517.25 H 205" />
+              <path class="aw-tool-svg-shell-line" data-svg="shell-line" d="M 130.75 350 L 138.75 358 V 517.25 H 205" />
+              <path class="aw-tool-svg-wall-shells" data-svg="wall-shells" d="M 277 350 V 535 M 289 350 V 535 M 301 350 V 535" />
               <line class="aw-tool-svg-axis" data-svg="center-axis" />
               <line class="aw-tool-svg-floor" data-svg="floor" />
               <line class="aw-tool-svg-part-edge" data-svg="part-edge" />
-              <line class="aw-tool-svg-dimension" data-svg="depth-dimension" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
-              <text class="aw-tool-svg-label aw-tool-svg-vertical-label" data-svg="depth-label"></text>
-              <line class="aw-tool-svg-extension" data-svg="depth-extension-top" />
-              <line class="aw-tool-svg-extension" data-svg="depth-extension-bottom" />
+              <line class="aw-tool-svg-dimension" data-svg="depth-dimension" x1="81" x2="81" y1="350" y2="515" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
+              <text class="aw-tool-svg-label aw-tool-svg-vertical-label" data-svg="depth-label" x="69" y="432.5" transform="rotate(-90 69 432.5)" text-anchor="middle" dominant-baseline="central">min. L + 1 mm</text>
+              <line class="aw-tool-svg-extension" data-svg="depth-extension-top" x1="81" x2="141" y1="350" y2="350" />
+              <line class="aw-tool-svg-extension" data-svg="depth-extension-bottom" x1="81" x2="141" y1="515" y2="515" />
               <line class="aw-tool-svg-extension" data-svg="minimum-wall-boundary" />
               <line class="aw-tool-svg-extension" data-svg="hole-extension-left" />
               <line class="aw-tool-svg-extension" data-svg="hole-extension-right" />
@@ -428,8 +425,8 @@ const profileArtwork: Record<InsertStyle, string> = {
               <text class="aw-tool-svg-label" data-svg="hole-label" text-anchor="middle"></text>
               <line class="aw-tool-svg-dimension" data-svg="wall-dimension" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
               <text class="aw-tool-svg-label" data-svg="wall-label" text-anchor="middle"></text>
-              <text class="aw-tool-svg-note aw-tool-svg-vertical-label" data-svg="blind-hole-label" text-anchor="middle"></text>
-              <text class="aw-tool-svg-note aw-tool-svg-vertical-label" data-svg="through-hole-label" text-anchor="middle"></text>
+              <text class="aw-tool-svg-note aw-tool-svg-vertical-label" data-svg="blind-hole-label" x="173" y="432.5" transform="rotate(-90 173 432.5)" text-anchor="middle" dominant-baseline="central">{text.blindHole}</text>
+              <text class="aw-tool-svg-note aw-tool-svg-vertical-label" data-svg="through-hole-label" x="237" y="442.5" transform="rotate(-90 237 442.5)" text-anchor="middle" dominant-baseline="central">{text.throughHole}</text>
               <path class="aw-tool-svg-insertion-arrow" data-svg="insertion-arrow" d="M 200.05 310 H 209.95 V 340 H 223.15 L 205 352 L 186.85 340 H 200.05 Z" />
             </svg>
             <article class="aw-tool-profile-card" aria-live="polite">

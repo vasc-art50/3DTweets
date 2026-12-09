@@ -20,7 +20,6 @@ export interface SupplierProfile {
   label: Record<'en' | 'cs', string>;
   shortBadge: string;
   defaultProfileId: InsertStyle;
-  caliperHint: Record<'en' | 'cs', string>;
   sourcingNote: Record<'en' | 'cs', string>;
 }
 
@@ -120,10 +119,6 @@ export const SUPPLIERS: Record<SupplierId, SupplierProfile> = {
     },
     shortBadge: 'CNC / Ruthex',
     defaultProfileId: '01_standard_dual_knurl',
-    caliperHint: {
-      en: 'Measure the insert body across the knurled outside diameter, not the flange.',
-      cs: 'Měřte vnější průměr těla vložky přes vroubkování, nikoli přírubu.',
-    },
     sourcingNote: {
       en: 'CNC Kitchen / Ruthex EU dimensions: M3 D1 4.6 mm / D2 4.0 mm and M4 D1 6.3 mm / D2 5.6 mm; opposed diagonal knurls with a center groove.',
       cs: 'Rozměry CNC Kitchen / Ruthex pro EU: M3 D1 4,6 mm / D2 4,0 mm a M4 D1 6,3 mm / D2 5,6 mm; protilehlé šikmé vroubkování se středovou drážkou.',
@@ -136,10 +131,6 @@ export const SUPPLIERS: Record<SupplierId, SupplierProfile> = {
     },
     shortBadge: 'Voron',
     defaultProfileId: '06_voron_spec',
-    caliperHint: {
-      en: 'The M3 Voron insert has a wider 5.0 mm body; verify the 4.0 mm length.',
-      cs: 'Vložka M3 pro Voron má širší tělo 5,0 mm; ověřte délku 4,0 mm.',
-    },
     sourcingNote: {
       en: 'M3 × 5 × 4: D1 5.0 mm, L 4.0 mm, D2 4.4 mm, W min 1.8 mm; short height tier.',
       cs: 'M3 × 5 × 4: D1 5,0 mm, L 4,0 mm, D2 4,4 mm, W min 1,8 mm; krátká výšková kategorie.',
@@ -152,10 +143,6 @@ export const SUPPLIERS: Record<SupplierId, SupplierProfile> = {
     },
     shortBadge: 'Generic',
     defaultProfileId: '01_standard_dual_knurl',
-    caliperHint: {
-      en: 'Generic inserts are often wider than EU-standard parts; measure D1 before choosing a hole.',
-      cs: 'Obecné vložky bývají širší než evropské standardní díly; před návrhem otvoru změřte D1.',
-    },
     sourcingNote: {
       en: 'Typical wide-body sizes: M2 D1 3.5 / D2 3.1 mm; M3 D1 5.2 / D2 4.6 mm at L 4 or 6 mm (W min 1.9 mm); M4 D1 6.0 / D2 5.4 mm at L 6 mm; M5 D1 7.0 / D2 6.4 mm at L 8 mm. D2 ≈ D1 − 0.5 mm helps prevent layer splitting.',
       cs: 'Typické široké vložky: M2 D1 3,5 / D2 3,1 mm; M3 D1 5,2 / D2 4,6 mm při L 4 nebo 6 mm (W min 1,9 mm); M4 D1 6,0 / D2 5,4 mm při L 6 mm; M5 D1 7,0 / D2 6,4 mm při L 8 mm. D2 ≈ D1 − 0,5 mm pomáhá předcházet štěpení vrstev.',
@@ -168,10 +155,6 @@ export const SUPPLIERS: Record<SupplierId, SupplierProfile> = {
     },
     shortBadge: 'PEM SI®',
     defaultProfileId: '01_standard_dual_knurl',
-    caliperHint: {
-      en: 'Industrial SI inserts may use fractional lengths; measure D1 and confirm the exact series.',
-      cs: 'Průmyslové vložky SI mohou mít délky v zlomcích palce; změřte D1 a ověřte přesnou řadu.',
-    },
     sourcingNote: {
       en: 'PEM SI® dimensions: M3 D1 4.78 / D2 4.37 mm at L 3.81 or 6.35 mm; M4 D1 5.56 / D2 5.16 mm at L 4.75 or 7.92 mm; #4-40 uses D1 4.78 / D2 4.37 mm, #6-32 uses 5.56 / 5.16 mm, and 1/4"-20 uses 8.74 / 8.13 mm.',
       cs: 'Rozměry PEM SI®: M3 D1 4,78 / D2 4,37 mm při L 3,81 nebo 6,35 mm; M4 D1 5,56 / D2 5,16 mm při L 4,75 nebo 7,92 mm; #4-40 má D1 4,78 / D2 4,37 mm, #6-32 má 5,56 / 5,16 mm a 1/4"-20 má 8,74 / 8,13 mm.',

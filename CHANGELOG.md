@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Removed the heat-set assistant's caliper identification hint and measurement input.
 - Temporarily hide team and author profile links while retaining the profile data in comments.
 - Balanced mobile navigation spacing around the theme and language controls.
 - Kept the navbar visible while scrolling and added a compact localized context
