@@ -1,12 +1,62 @@
 ---
 import { getLocale } from '../../i18n/utils';
 import { ui } from '../../i18n/ui';
-import { insertStyleIds, insertStyles, threadCatalog } from '../../data/heatSetInserts';
+import {
+  DEFAULT_QUICK_PRESET_ID,
+  PRIMARY_PROFILE_IDS,
+  QUICK_PRESETS,
+  SECONDARY_PROFILE_IDS,
+  isProfileCompatibleWithSize,
+  threadCatalog,
+  threadDiameterGroups,
+  threadDiameterGroupsForUnit,
+  type InsertStyle,
+  type ThreadSpec,
+} from '../../data/heatSetInserts';
 
 const locale = getLocale(Astro.currentLocale);
 const text = ui[locale].heatSet;
-const metricThreads = threadCatalog.filter((thread) => thread.family === 'metric');
-const imperialThreads = threadCatalog.filter((thread) => thread.family === 'imperial');
+const defaultPreset = QUICK_PRESETS.find((preset) => preset.id === DEFAULT_QUICK_PRESET_ID);
+if (!defaultPreset) throw new Error('The default quick preset is missing from the insert catalog.');
+const defaultThread = threadCatalog.find((thread) => thread.id === defaultPreset.threadId);
+if (!defaultThread) throw new Error('The default M3 × 5.7 thread is missing from the insert catalog.');
+const defaultDiameterGroup = threadDiameterGroups.find((group) => group.threads.some((thread) => thread.id === defaultThread.id));
+if (!defaultDiameterGroup) throw new Error('The default thread diameter group is missing from the insert catalog.');
+const metricDiameterGroups = threadDiameterGroupsForUnit('mm');
+const imperialDiameterGroups = threadDiameterGroupsForUnit('inch');
+const quickPresetCards = QUICK_PRESETS.map((preset) => {
+  const thread = threadCatalog.find((item) => item.id === preset.threadId);
+  if (!thread) throw new Error(`Thread "${preset.threadId}" for preset "${preset.id}" is missing from the insert catalog.`);
+  const compactLabel = thread.label.replace(/\s*\(Voron\)/, '').replace(/\s*×\s*/g, '×');
+  return {
+    preset,
+    thread,
+    summary: `${compactLabel} · ${preset.material === 'ASA/ABS' ? 'ASA' : preset.material}`,
+  };
+});
+const formatDefaultLength = (value: number): string => `${new Intl.NumberFormat(locale === 'cs' ? 'cs-CZ' : 'en', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 2,
+}).format(value)} mm`;
+const lengthKind = (thread: ThreadSpec): string => (
+  thread.id === 'm3x5x4-voron'
+    ? text.voronLengthLabel
+    : thread.lengthMm <= 4
+      ? text.shortLengthLabel
+      : thread.lengthMm > 8 ? text.longLengthLabel : text.standardLengthLabel
+);
+const profileSilhouettes: Record<InsertStyle, string> = {
+  '01_standard_dual_knurl': 'M8 3H20V6H18V9H20V12H18V15H20V18H18V21H20V25H8V21H10V18H8V15H10V12H8V9H10V6H8Z M8 12H20 M8 18H20',
+  '02_short_single_knurl': 'M8 7H20V10H18V14H20V17H18V25H8V17H10V14H8V10H10Z',
+  '03_flanged_headed': 'M8 5H20V9H18V12H20V16H18V20H20V24H8V20H10V16H8V12H10V9H8Z M6 4H22V7H6Z',
+  '04_long_triple_knurl': 'M8 2H20V5H18V8H20V11H18V14H20V17H18V20H20V23H18V26H8V23H10V20H8V17H10V14H8V11H10V8H8Z M8 10H20 M8 16H20 M8 22H20',
+  '05_tapered_stepped': 'M7 3H21V6H18L20 12H18L19 18H17L18 25H10L11 18H9L10 12H8L10 6H7Z M9 12H19 M10 18H18',
+  '06_voron_spec': 'M7 4H21V7H19V11H21V15H18L17 23H11L10 15H7V11H9V7H7Z M7 12H21',
+  '07_dual_knurl_smooth_pilot': 'M8 3H20V6H18V10H20V14H18V18H20V21H18V25H10V21H8V18H10V14H8V10H10V6H8Z M8 12H20 M8 18H20',
+  '08_blind_closed_end': 'M8 3H20V6H18V9H20V12H18V15H20V18H18V21H20V25H8V21H10V18H8V15H10V12H8V9H10V6H8Z M8 12H20 M8 18H20 M10 23H18',
+  '09_press_fit_slotted': 'M8 3H20V6H18V10H20V14H18V18H20V21H18V25H8V21H10V18H8V14H10V10H8Z M8 13H20 M10 4V24',
+  '10_symmetrical_double_ended': 'M10 3H18V6H20V9H18V12H20V15H18V18H20V21H18V24H10V21H8V18H10V15H8V12H10V9H8V6H10Z M8 12H20 M8 18H20',
+};
 ---
 
 <section class="section aw-tool-section">
@@ -16,164 +66,173 @@ const imperialThreads = threadCatalog.filter((thread) => thread.family === 'impe
         <section class="box aw-card aw-tool-controls" aria-labelledby="heat-design-heading">
           <h2 class="title is-4" id="heat-design-heading">{text.controls}</h2>
 
-          <div class="aw-tool-form-grid">
-            <fieldset class="aw-tool-field">
-              <legend>{text.units}</legend>
-              <div class="aw-tool-segment" role="group" aria-label={text.units}>
-                <button type="button" data-unit="mm" aria-pressed="true">mm</button>
-                <button type="button" data-unit="inch" aria-pressed="false">inch</button>
+          <section class="aw-tool-quick-presets" aria-labelledby="heat-presets-heading">
+            <h3 class="aw-tool-control-label" id="heat-presets-heading">{text.quickScenarios}</h3>
+            <div class="aw-tool-quick-preset-list">
+              {quickPresetCards.map(({ preset, thread, summary }) => (
+                <button
+                  type="button"
+                  class="aw-tool-quick-preset"
+                  data-quick-preset={preset.id}
+                  aria-pressed={preset.id === DEFAULT_QUICK_PRESET_ID ? 'true' : 'false'}
+                >
+                  <span class="aw-tool-quick-preset-copy">
+                    <strong>{text.quickPresetLabels[preset.id]}</strong>
+                    <span>{summary}</span>
+                  </span>
+                  <span class="aw-tool-quick-preset-hole" data-preset-hole={preset.id}>Ø {formatDefaultLength(thread.holeDiameterMm)}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <div class="aw-tool-input-steps">
+            <section class="aw-tool-input-step" aria-labelledby="heat-thread-step">
+              <div class="aw-tool-step-heading">
+                <h3 class="aw-tool-control-label" id="heat-thread-step">{text.threadLengthStep}</h3>
+                <div class="aw-tool-segment aw-tool-unit-toggle" role="radiogroup" aria-label={text.units}>
+                  <button type="button" data-unit="mm" aria-pressed="true">mm</button>
+                  <button type="button" data-unit="inch" aria-pressed="false">inch</button>
+                </div>
               </div>
-            </fieldset>
-
-            <fieldset class="aw-tool-field">
-              <legend>{text.load}</legend>
-              <div class="aw-tool-segment" role="group" aria-label={text.load}>
-                <button type="button" data-load="low" aria-pressed="false">{text.low}</button>
-                <button type="button" data-load="medium" aria-pressed="true">{text.medium}</button>
-                <button type="button" data-load="high" aria-pressed="false">{text.high}</button>
+              <p class="aw-tool-thread-summary" data-thread-summary aria-live="polite">M3×5.7 · PETG</p>
+              <div class="aw-tool-diameter-groups">
+                <div class="aw-tool-diameter-group" data-thread-system="metric" role="group" aria-label={text.metricSizes}>
+                  <span class="aw-tool-subsection-label">{text.metricSizes}</span>
+                  <div class="aw-tool-diameter-pills">
+                    {metricDiameterGroups.map((group) => (
+                      <button
+                        type="button"
+                        class="aw-tool-pill"
+                        data-diameter-group={group.id}
+                        aria-pressed={group.id === defaultDiameterGroup.id ? 'true' : 'false'}
+                      >{group.label}</button>
+                    ))}
+                  </div>
+                </div>
+                <div class="aw-tool-diameter-group" data-thread-system="imperial" role="group" aria-label={text.imperialSizes} hidden>
+                  <span class="aw-tool-subsection-label">{text.imperialSizes}</span>
+                  <div class="aw-tool-diameter-pills">
+                    {imperialDiameterGroups.map((group) => (
+                      <button
+                        type="button"
+                        class="aw-tool-pill"
+                        data-diameter-group={group.id}
+                        aria-pressed={group.id === defaultDiameterGroup.id ? 'true' : 'false'}
+                      >{group.label}</button>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </fieldset>
+              <div class="aw-tool-length-section">
+                <span class="aw-tool-subsection-label">{text.availableLengths}</span>
+                <div class="aw-tool-length-pills" role="group" aria-label={text.availableLengths} data-length-options>
+                  {defaultDiameterGroup.threads.map((thread) => (
+                    <button
+                      type="button"
+                      class="aw-tool-pill aw-tool-length-pill"
+                      data-thread-choice={thread.id}
+                      aria-pressed={thread.id === defaultThread.id ? 'true' : 'false'}
+                    >
+                      <span>{formatDefaultLength(thread.lengthMm)}</span>
+                      <small>({lengthKind(thread)})</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
 
-            <div class="aw-tool-field">
-              <label for="insert-family">{text.threadFamily}</label>
-              <select id="insert-family" data-family-filter>
-                <option value="all">{text.allThreads}</option>
-                <option value="metric">{text.metricGroup}</option>
-                <option value="M2">M2</option>
-                <option value="M2.5">M2.5</option>
-                <option value="M3">M3</option>
-                <option value="M4">M4</option>
-                <option value="M5">M5</option>
-                <option value="M6">M6</option>
-                <option value="M8">M8</option>
-                <option value="M10">M10</option>
-                <option value="imperial">{text.imperialGroup}</option>
-              </select>
-            </div>
+            <section class="aw-tool-input-step" aria-labelledby="heat-profile-step">
+              <h3 class="aw-tool-control-label" id="heat-profile-step">{text.insertProfileStep}</h3>
+              <div class="aw-tool-profile-card-grid" role="group" aria-label={text.insertProfile}>
+                {PRIMARY_PROFILE_IDS.map((profileId) => {
+                  const compatible = isProfileCompatibleWithSize(defaultThread.id, profileId);
+                  return (
+                    <button
+                      type="button"
+                      class="aw-tool-profile-choice"
+                      data-profile-choice={profileId}
+                      aria-pressed={profileId === defaultPreset.profileId ? 'true' : 'false'}
+                      aria-disabled={compatible ? 'false' : 'true'}
+                      disabled={!compatible}
+                    >
+                      <svg viewBox="0 0 28 28" aria-hidden="true">
+                        <path d={profileSilhouettes[profileId]} />
+                      </svg>
+                      <strong>{text.profileCards[profileId].title}</strong>
+                      <span>{text.profileCards[profileId].subtitle}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                class="aw-tool-profile-more-toggle"
+                data-profile-more-toggle
+                aria-expanded="false"
+                aria-controls="heat-profile-more"
+              >{text.moreProfiles}</button>
+              <div class="aw-tool-profile-more-grid" id="heat-profile-more" data-profile-more hidden>
+                {SECONDARY_PROFILE_IDS.map((profileId) => {
+                  const compatible = isProfileCompatibleWithSize(defaultThread.id, profileId);
+                  return (
+                    <button
+                      type="button"
+                      class="aw-tool-profile-choice"
+                      data-profile-choice={profileId}
+                      aria-pressed="false"
+                      aria-disabled={compatible ? 'false' : 'true'}
+                      disabled={!compatible}
+                    >
+                      <svg viewBox="0 0 28 28" aria-hidden="true">
+                        <path d={profileSilhouettes[profileId]} />
+                      </svg>
+                      <strong>{text.profileCards[profileId].title}</strong>
+                      <span>{text.profileCards[profileId].subtitle}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
 
-            <div class="aw-tool-field">
-              <label for="insert-material">{text.material}</label>
-              <select id="insert-material" data-material>
-                <option value="PLA">PLA</option>
-                <option value="PETG">PETG</option>
-                <option value="ASA/ABS">ASA / ABS</option>
-                <option value="PA-CF">PA-CF</option>
-              </select>
-            </div>
-
-            <div class="aw-tool-field aw-tool-form-wide">
-              <label for="insert-thread">{text.thread}</label>
-              <select id="insert-thread" data-thread>
-                <optgroup label={text.metricGroup}>
-                  {metricThreads.map((thread) => <option value={thread.id}>{thread.label}</option>)}
-                </optgroup>
-                <optgroup label={text.imperialGroup}>
-                  {imperialThreads.map((thread) => <option value={thread.id}>{thread.label}</option>)}
-                </optgroup>
-              </select>
-              <p class="aw-tool-field-hint" data-thread-hint></p>
-            </div>
-
-            <div class="aw-tool-field aw-tool-form-wide">
-              <label for="insert-profile">{text.insertProfile}</label>
-              <select id="insert-profile" data-insert-style>
-                {insertStyleIds.map((id) => <option value={id}>{id.slice(0, 2)} · {insertStyles[id].name[locale]}</option>)}
-              </select>
-            </div>
           </div>
 
-          <article class="aw-tool-profile-card" aria-live="polite">
-            <h3 data-profile-name></h3>
-            <p data-profile-usage></p>
-            <details class="aw-tool-profile-details">
-              <summary>{text.profileDetails}</summary>
-              <dl>
-                <div><dt>{text.profileAdvantages}</dt><dd data-profile-advantages></dd></div>
-                <div><dt>{text.profileCautions}</dt><dd data-profile-cautions></dd></div>
-              </dl>
-            </details>
-          </article>
-
-          <details class="aw-tool-guide">
-            <summary>{text.heightGuideTitle}</summary>
-            <p>{text.heightGuide}</p>
-          </details>
-        </section>
-
-        <section class="box aw-card aw-tool-controls aw-tool-part-check" aria-labelledby="heat-part-heading">
-          <h2 class="title is-4" id="heat-part-heading">{text.partCheck}</h2>
-          <div class="aw-tool-field">
-            <label for="edge-distance-number">{text.edgeDistance}</label>
-            <div class="aw-tool-number">
-              <input id="edge-distance-number" type="number" min="0" max="40" step="0.1" value="6" data-number="edge" inputmode="decimal" />
-              <span data-unit-label></span>
-            </div>
-            <button type="button" class="aw-tool-min-marker" data-min-marker="edge"><span data-min-label="edge"></span></button>
-          </div>
-
-          <div class="aw-tool-field">
-            <label for="part-thickness-number">{text.partThickness}</label>
-            <div class="aw-tool-number">
-              <input id="part-thickness-number" type="number" min="0" max="40" step="0.1" value="12" data-number="thickness" inputmode="decimal" />
-              <span data-unit-label></span>
-            </div>
-            <button type="button" class="aw-tool-min-marker" data-min-marker="thickness"><span data-min-label="thickness"></span></button>
-          </div>
         </section>
       </div>
 
       <div class="aw-tool-results">
         <div class="aw-tool-output-grid">
           <figure class="box aw-tool-diagram aw-tool-engineering-drawing">
-            <figcaption>{text.drawingTitle}</figcaption>
-            <div class="aw-tool-orientation-control" role="group" aria-label={text.orientation}>
+            <figcaption class="aw-tool-drawing-header">
+              <span>{text.drawingTitle}</span>
+              <div class="aw-tool-orientation-control" role="group" aria-label={text.orientation}>
               <button type="button" data-orientation="0" aria-label={`${text.orientationVertical} 0°`} title={`${text.orientationVertical} 0°`} aria-pressed="true">
-                <svg viewBox="0 0 64 64" aria-hidden="true">
-                  <line x1="8" y1="56" x2="56" y2="56" class="orient-layers" />
-                  <path d="M14 34 H25 V50 H39 V34 H50 V56 H14 Z" class="orient-part" />
-                  <rect x="25" y="34" width="14" height="16" class="orient-hole" />
-                  <line x1="32" y1="32" x2="32" y2="50" class="orient-axis" />
-                  <path d="M25 8 H39 V13 H37 V16 H39 V21 L36 24 H28 L25 21 V16 H27 V13 H25 Z" class="orient-insert" />
-                  <rect x="25" y="8" width="14" height="5" class="orient-knurl" />
-                  <rect x="25" y="16" width="14" height="5" class="orient-knurl" />
-                  <path d="M32 32 L27 27 H30.5 V24.5 H33.5 V27 H37 Z" class="orient-arrow" />
+                <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="3" y1="17" x2="17" y2="17" />
+                  <line x1="5" y1="14" x2="15" y2="14" stroke-opacity="0.55" />
+                  <path d="M10 3V11M7 8.5L10 11.5L13 8.5" />
                 </svg>
                 <span>0°</span>
               </button>
               <button type="button" data-orientation="45" aria-label={`${text.orientationDiagonal} 45°`} title={`${text.orientationDiagonal} 45°`} aria-pressed="false">
-                <svg viewBox="0 0 64 64" aria-hidden="true">
-                  <line x1="8" y1="56" x2="56" y2="56" class="orient-layers" />
-                  <path d="M12 24 H30 L52 46 V56 H12 Z" class="orient-part" />
-                  <polygon points="34,28 45,39 34,50 23,39" class="orient-hole" />
-                  <line x1="27" y1="46" x2="41" y2="32" class="orient-axis" />
-                  <g transform="translate(47, 25) rotate(45)">
-                    <path d="M-7 -8 H7 V-3 H5 V0 H7 V5 L4 8 H-4 L-7 5 V0 H-5 V-3 H-7 Z" class="orient-insert" />
-                    <rect x="-7" y="-8" width="14" height="5" class="orient-knurl" />
-                    <rect x="-7" y="0" width="14" height="5" class="orient-knurl" />
-                  </g>
-                  <g transform="translate(38, 34) rotate(45)">
-                    <path d="M0 4 L-5 -1 H-1.5 V-4 H1.5 V-1 H5 Z" class="orient-arrow" />
-                  </g>
+                <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="3" y1="17" x2="17" y2="17" />
+                  <line x1="5" y1="14" x2="15" y2="14" stroke-opacity="0.55" />
+                  <path d="M15 4L9 10M9 5.5V10H13.5" />
                 </svg>
                 <span>45°</span>
               </button>
               <button type="button" data-orientation="90" aria-label={`${text.orientationHorizontal} 90°`} title={`${text.orientationHorizontal} 90°`} aria-pressed="false">
-                <svg viewBox="0 0 64 64" aria-hidden="true">
-                  <line x1="8" y1="56" x2="56" y2="56" class="orient-layers" />
-                  <path d="M12 16 H34 V27 H19 V41 H34 V56 H12 Z" class="orient-part" />
-                  <rect x="19" y="27" width="15" height="14" class="orient-hole" />
-                  <line x1="19" y1="34" x2="34" y2="34" class="orient-axis" />
-                  <g transform="translate(50, 34) rotate(90)">
-                    <path d="M-7 -8 H7 V-3 H5 V0 H7 V5 L4 8 H-4 L-7 5 V0 H-5 V-3 H-7 Z" class="orient-insert" />
-                    <rect x="-7" y="-8" width="14" height="5" class="orient-knurl" />
-                    <rect x="-7" y="0" width="14" height="5" class="orient-knurl" />
-                  </g>
-                  <path d="M36 34 L41 29 V32.5 H43.5 V35.5 H41 V39 Z" class="orient-arrow" />
+                <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="3" y1="17" x2="17" y2="17" />
+                  <line x1="5" y1="14" x2="15" y2="14" stroke-opacity="0.55" />
+                  <path d="M16 8.5H7M9.5 5.5L6.5 8.5L9.5 11.5" />
                 </svg>
                 <span>90°</span>
               </button>
-            </div>
-            <svg viewBox="0 0 360 570" role="img" aria-labelledby="heat-drawing-title heat-drawing-desc">
+              </div>
+            </figcaption>
+            <svg viewBox="0 10 360 585" role="img" aria-labelledby="heat-drawing-title heat-drawing-desc">
               <title id="heat-drawing-title">{text.drawingTitle}</title>
               <desc id="heat-drawing-desc">{text.drawingDescription}</desc>
               <defs>
@@ -202,18 +261,19 @@ const imperialThreads = threadCatalog.filter((thread) => thread.family === 'impe
               <path class="aw-tool-svg-thread-detail" data-svg="insert-thread-lines" />
               <path class="aw-tool-svg-knurl-detail" data-svg="insert-knurl-lines" />
               <path class="aw-tool-svg-slot" data-svg="insert-slot" />
-              <line class="aw-tool-svg-extension" data-svg="insert-diameter-extension-left" />
-              <line class="aw-tool-svg-extension" data-svg="insert-diameter-extension-right" />
-              <line class="aw-tool-svg-dimension" data-svg="insert-diameter-dimension" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
-              <text class="aw-tool-svg-label" data-svg="insert-diameter-label" text-anchor="middle"></text>
+              <line class="aw-tool-svg-axis" data-svg="insert-axis" x1="205" x2="205" y1="47" y2="61" />
+              <line class="aw-tool-svg-axis" data-svg="insert-axis-lower" x1="205" x2="205" y1="96" y2="340" />
+              <line class="aw-tool-svg-extension" data-svg="insert-diameter-extension-left" x1="137" x2="137" y1="45" y2="88" />
+              <line class="aw-tool-svg-extension" data-svg="insert-diameter-extension-right" x1="273" x2="273" y1="45" y2="88" />
+              <line class="aw-tool-svg-dimension" data-svg="insert-diameter-dimension" x1="137" x2="273" y1="45" y2="45" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
+              <text class="aw-tool-svg-label" data-svg="insert-diameter-label" x="205" y="34" text-anchor="middle">Ø {formatDefaultLength(defaultThread.insertDiameterMm)}</text>
               <line class="aw-tool-svg-dimension" data-svg="insert-length-dimension" marker-start="url(#heat-dimension-arrow)" marker-end="url(#heat-dimension-arrow)" />
-              <text class="aw-tool-svg-label aw-tool-svg-vertical-label" data-svg="insert-length-label"></text>
-              <text class="aw-tool-svg-label" data-svg="thread-label" text-anchor="middle"></text>
-              <line class="aw-tool-svg-axis" data-svg="insert-axis" />
+              <text class="aw-tool-svg-label aw-tool-svg-vertical-label" data-svg="insert-length-label">{formatDefaultLength(defaultThread.lengthMm)}</text>
+              <text class="aw-tool-svg-label" data-svg="thread-label" x="205" y="80" text-anchor="middle">M3</text>
               <line class="aw-tool-svg-guide" data-svg="hole-guide-left" />
               <line class="aw-tool-svg-guide" data-svg="hole-guide-right" />
-              <rect class="aw-tool-svg-d2-pill" data-svg="hole-badge" x="167" y="280" width="76" height="24" rx="12" />
-              <text class="aw-tool-svg-pill-label" data-svg="hole-badge-label" x="205" y="297" text-anchor="middle">Ø D2</text>
+              <rect class="aw-tool-svg-d2-pill" data-svg="hole-badge" x="167" y="274" width="76" height="24" rx="12" />
+              <text class="aw-tool-svg-pill-label" data-svg="hole-badge-label" x="205" y="291" text-anchor="middle">Ø D2</text>
 
               <rect class="aw-tool-svg-part" data-svg="section-part" fill="url(#hsi-calc-hatch-part-0)" />
               <rect class="aw-tool-svg-min-wall-zone" data-svg="min-wall-zone" />
@@ -234,44 +294,77 @@ const imperialThreads = threadCatalog.filter((thread) => thread.family === 'impe
               <text class="aw-tool-svg-label" data-svg="wall-label" text-anchor="middle"></text>
               <text class="aw-tool-svg-note aw-tool-svg-vertical-label" data-svg="blind-hole-label" text-anchor="middle"></text>
               <text class="aw-tool-svg-note aw-tool-svg-vertical-label" data-svg="through-hole-label" text-anchor="middle"></text>
-              <path class="aw-tool-svg-insertion-arrow" data-svg="insertion-arrow" />
+              <path class="aw-tool-svg-insertion-arrow" data-svg="insertion-arrow" d="M 200.05 310 H 209.95 V 340 H 223.15 L 205 352 L 186.85 340 H 200.05 Z" />
             </svg>
+            <article class="aw-tool-profile-card" aria-live="polite">
+              <h3 data-profile-name></h3>
+              <p data-profile-usage></p>
+              <dl>
+                <div><dt>{text.profileAdvantages}</dt><dd data-profile-advantages></dd></div>
+                <div><dt>{text.profileCautions}</dt><dd data-profile-cautions></dd></div>
+              </dl>
+            </article>
           </figure>
 
-          <section class="box aw-card aw-tool-cad" aria-labelledby="heat-cad-heading">
-            <h2 class="title is-5" id="heat-cad-heading">{text.cadHeading}</h2>
-            <div class="aw-tool-metrics">
-              <div><span>{text.insertDimensions}</span><strong data-output="insertDimensions"></strong></div>
-              <div><span>{text.diameter}</span><strong data-output="holeDiameter"></strong></div>
-              <div><span>{text.holeDepth}</span><strong data-output="blindHoleDepth"></strong></div>
-              <div><span>{text.wallAllowance}</span><strong data-output="minimumWall"></strong></div>
-              <div><span>{text.minEdge}</span><strong data-output="minimumEdge"></strong></div>
-              <div><span>{text.minThickness}</span><strong data-output="minimumThickness"></strong></div>
-              <div><span data-metric-label="perimeters">{text.perimetersLabel}</span><strong data-output="perimeters"></strong></div>
-              <div><span>{text.temperature}</span><strong data-output="temperature"></strong></div>
-            </div>
-            <div class="aw-tool-status" data-status role="status" aria-live="polite">
-              <strong data-output="statusTitle"></strong>
-              <p data-output="edgeMessage"></p>
-              <p data-output="bottomMessage"></p>
-            </div>
-            <div class="aw-tool-copy-row">
-              <button type="button" class="button is-primary" data-copy>{text.copyUrl}</button>
-              <span data-copy-feedback role="status" aria-live="polite"></span>
-            </div>
-          </section>
+          <div class="aw-tool-parameter-stack">
+            <section class="box aw-card aw-tool-parameter-card" aria-labelledby="heat-cad-heading">
+              <h2 class="title is-5" id="heat-cad-heading">{text.cadHeading}</h2>
+              <table class="aw-tool-parameter-table">
+                <tbody>
+                  <tr data-output-row="holeDiameter"><th scope="row">{text.holeDiameter}</th><td data-output="holeDiameter"></td></tr>
+                  <tr data-output-row="blindHoleDepth"><th scope="row">{text.blindHoleDepth}</th><td data-output="blindHoleDepth"></td></tr>
+                  <tr data-output-row="minimumWall"><th scope="row">{text.minimumWall}</th><td data-output="minimumWall"></td></tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="box aw-card aw-tool-parameter-card" aria-labelledby="heat-print-heading">
+              <h2 class="title is-5" id="heat-print-heading">{text.printLoadStep}</h2>
+              <div class="aw-tool-print-pills">
+                <div class="aw-tool-pill-field">
+                  <span class="aw-tool-subsection-label">{text.material}</span>
+                  <div class="aw-tool-segment" role="group" aria-label={text.material}>
+                    <button type="button" data-material="PLA" aria-pressed="false">PLA</button>
+                    <button type="button" data-material="PETG" aria-pressed="true">PETG</button>
+                    <button type="button" data-material="ASA/ABS" aria-pressed="false">ASA/ABS</button>
+                    <button type="button" data-material="PA-CF" aria-pressed="false">PA-CF</button>
+                  </div>
+                </div>
+                <div class="aw-tool-pill-field">
+                  <span class="aw-tool-subsection-label">{text.load}</span>
+                  <div class="aw-tool-segment" role="group" aria-label={text.load}>
+                    <button type="button" data-load="low" aria-pressed="false">{text.low}</button>
+                    <button type="button" data-load="medium" aria-pressed="true">{text.medium}</button>
+                    <button type="button" data-load="high" aria-pressed="false">{text.high}</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="box aw-card aw-tool-parameter-card" aria-labelledby="heat-slicer-heading">
+              <h2 class="title is-5" id="heat-slicer-heading">{text.slicerHeading}</h2>
+              <table class="aw-tool-parameter-table">
+                <tbody>
+                  <tr data-output-row="perimeters"><th scope="row">{text.perimeters}</th><td data-output="perimeters"></td></tr>
+                  <tr data-output-row="temperature"><th scope="row">{text.temperature}</th><td data-output="temperature"></td></tr>
+                  <tr data-output-row="orientationNote">
+                    <td class="aw-tool-orientation-note-cell" colspan="2">
+                      <strong>{text.orientationRecommendation} <span data-output="orientationAngle">0°</span></strong>
+                      <span data-output="orientationNote"></span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="aw-tool-copy-row">
+                <button type="button" class="button is-primary" data-copy>{text.copyUrl}</button>
+                <span data-copy-feedback role="status" aria-live="polite"></span>
+              </div>
+            </section>
+
+          </div>
         </div>
       </div>
     </div>
-
-    <details class="aw-tool-methodology">
-      <summary class="title is-6">{text.methodologyTitle}</summary>
-      <p>{text.methodology}</p>
-      <p>{text.wallNote}</p>
-      <p>{text.orientationMethod}</p>
-      <p>{text.temperatureNote}</p>
-      <p><a href="https://www.cnckitchen.com/s/CNCKitchen_Heat-Set-Insert-Dimensions-and-Design-Guidelines.pdf" target="_blank" rel="noreferrer">{text.guidelineSource}</a></p>
-    </details>
   </div>
 </section>
 

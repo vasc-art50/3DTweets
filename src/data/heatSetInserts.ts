@@ -14,8 +14,6 @@ export type InsertStyle =
   | '08_blind_closed_end'
   | '09_press_fit_slotted'
   | '10_symmetrical_double_ended';
-export type DesignStatus = 'ok' | 'warning' | 'danger';
-
 export interface ThreadSpec {
   id: string;
   label: string;
@@ -29,7 +27,6 @@ export interface ThreadSpec {
 export interface LoadRecommendation {
   wallMultiplier: number;
   perimeters: number;
-  minBottomFloorMm: number;
 }
 
 export interface InsertStyleSpec {
@@ -54,17 +51,29 @@ export interface InsertStyleSpec {
   wallMultiplierByLoad: Record<LoadLevel, number>;
 }
 
-export interface DesignAssessment {
-  edgeStatus: DesignStatus;
-  bottomStatus: DesignStatus;
-  overallStatus: DesignStatus;
+export interface DesignParameters {
   holeDepthMm: number;
   minWallMm: number;
-  minimumEdgeDistanceMm: number;
-  minimumPartThicknessMm: number;
-  remainingBottomMm: number;
-  isThroughHole: boolean;
   perimeters: number;
+}
+
+export type QuickPresetId = 'voronFrame' | 'universalJoint' | 'thinWall' | 'highTorque' | 'reversePull';
+
+export interface QuickPresetSpec {
+  id: QuickPresetId;
+  threadId: string;
+  profileId: InsertStyle;
+  material: InsertMaterial;
+  load: LoadLevel;
+  orientation: PrintOrientation;
+  unit: UnitSystem;
+}
+
+export interface ThreadDiameterGroup {
+  id: string;
+  label: string;
+  family: ThreadSpec['family'];
+  threads: readonly ThreadSpec[];
 }
 
 export const insertTemperatures: Record<InsertMaterial, number> = {
@@ -195,6 +204,20 @@ export const insertStyles: Record<InsertStyle, InsertStyleSpec> = {
 };
 
 export const insertStyleIds = Object.keys(insertStyles) as InsertStyle[];
+export const PRIMARY_PROFILE_IDS: readonly InsertStyle[] = [
+  '01_standard_dual_knurl',
+  '02_short_single_knurl',
+  '06_voron_spec',
+  '03_flanged_headed',
+  '04_long_triple_knurl',
+  '08_blind_closed_end',
+];
+export const SECONDARY_PROFILE_IDS: readonly InsertStyle[] = [
+  '05_tapered_stepped',
+  '07_dual_knurl_smooth_pilot',
+  '09_press_fit_slotted',
+  '10_symmetrical_double_ended',
+];
 
 export const threadCatalog: readonly ThreadSpec[] = [
   { id: 'm2x3', label: 'M2 × 3', family: 'metric', lengthMm: 3, insertDiameterMm: 3.6, holeDiameterMm: 3.2, minWallMm: 1.3 },
@@ -225,10 +248,94 @@ export const threadCatalog: readonly ThreadSpec[] = [
   { id: 'g1_8-28x12_7', label: 'G1/8"-28 × 12.7', family: 'imperial', lengthMm: 12.7, insertDiameterMm: 12.5, holeDiameterMm: 12, minWallMm: 6 },
 ];
 
+export const QUICK_PRESETS = [
+  { id: 'voronFrame', threadId: 'm3x5x4-voron', profileId: '06_voron_spec', material: 'ASA/ABS', load: 'medium', orientation: '0', unit: 'mm' },
+  { id: 'universalJoint', threadId: 'm3x5_7', profileId: '01_standard_dual_knurl', material: 'PETG', load: 'medium', orientation: '0', unit: 'mm' },
+  { id: 'thinWall', threadId: 'm3x3', profileId: '02_short_single_knurl', material: 'PLA', load: 'low', orientation: '0', unit: 'mm' },
+  { id: 'highTorque', threadId: 'm5x9_5', profileId: '04_long_triple_knurl', material: 'PETG', load: 'high', orientation: '0', unit: 'mm' },
+  { id: 'reversePull', threadId: 'm4x8_1', profileId: '03_flanged_headed', material: 'PETG', load: 'high', orientation: '0', unit: 'mm' },
+] as const satisfies readonly QuickPresetSpec[];
+
+export const DEFAULT_QUICK_PRESET_ID: QuickPresetId = 'universalJoint';
+
+export function groupThreadsByDiameter(threads: readonly ThreadSpec[] = threadCatalog): ThreadDiameterGroup[] {
+  const groups = new Map<string, { id: string; label: string; family: ThreadSpec['family']; threads: ThreadSpec[] }>();
+  for (const thread of threads) {
+    const label = thread.label.split(' × ')[0].replace(/\s+(?:UNC|UNF)$/, '');
+    const id = `${thread.family}:${label}`;
+    const group = groups.get(id);
+    if (group) {
+      group.threads.push(thread);
+    } else {
+      groups.set(id, { id, label, family: thread.family, threads: [thread] });
+    }
+  }
+  return Array.from(groups.values(), (group) => ({
+    ...group,
+    threads: group.threads.slice().sort((left, right) => left.lengthMm - right.lengthMm),
+  }));
+}
+
+export const threadDiameterGroups = groupThreadsByDiameter();
+
+export function threadsForUnit(unit: UnitSystem, threads: readonly ThreadSpec[] = threadCatalog): ThreadSpec[] {
+  const family = unit === 'mm' ? 'metric' : 'imperial';
+  return threads.filter((thread) => thread.family === family);
+}
+
+export function threadDiameterGroupsForUnit(unit: UnitSystem): ThreadDiameterGroup[] {
+  return groupThreadsByDiameter(threadsForUnit(unit));
+}
+
+export function inferUnitFromThread(threadId: string | null): UnitSystem | undefined {
+  const thread = threadId ? getThreadSpec(threadId) : undefined;
+  if (!thread) return undefined;
+  return thread.family === 'metric' ? 'mm' : 'inch';
+}
+
+export function defaultThreadForUnit(unit: UnitSystem): ThreadSpec {
+  const defaultLabel = unit === 'mm' ? 'M3' : '1/4"-20';
+  const group = threadDiameterGroupsForUnit(unit).find((item) => item.label === defaultLabel);
+  const firstThread = group?.threads[0];
+  if (!firstThread) throw new Error(`The default ${unit} thread is missing from the insert catalog.`);
+  return firstThread;
+}
+
+export function resolveThreadForUnit(threadId: string | null, unit: UnitSystem): ThreadSpec {
+  const thread = threadId ? getThreadSpec(threadId) : undefined;
+  const expectedFamily = unit === 'mm' ? 'metric' : 'imperial';
+  return thread?.family === expectedFamily ? thread : defaultThreadForUnit(unit);
+}
+
+export function preferredThreadForDiameter(group: ThreadDiameterGroup): ThreadSpec {
+  const standardSizes = group.threads.filter((thread) => thread.lengthMm > 4 && thread.lengthMm <= 8);
+  const nonVoronSizes = group.threads.filter((thread) => thread.id !== 'm3x5x4-voron');
+  const choices = standardSizes.length > 0
+    ? standardSizes
+    : nonVoronSizes.length > 0 ? nonVoronSizes : [...group.threads];
+  if (choices.length === 0) throw new Error(`Thread diameter group "${group.id}" has no sizes.`);
+  return choices.reduce((preferred, thread) => (
+    thread.lengthMm > preferred.lengthMm ? thread : preferred
+  ));
+}
+
+export function isProfileCompatibleWithSize(sizeId: string, profileId: string): boolean {
+  const thread = getThreadSpec(sizeId);
+  const style = insertStyleIds.find((id) => id === profileId);
+  if (!thread || !style) return false;
+  if (thread.id === 'm3x5x4-voron') return style === '06_voron_spec';
+  if (style === '06_voron_spec') return false;
+
+  const sizeTier: InsertHeightTier = thread.lengthMm <= 4
+    ? 'short'
+    : thread.lengthMm > 8 ? 'tall' : 'standard';
+  return insertStyles[style].heightTier === sizeTier;
+}
+
 export const loadRecommendations: Record<LoadLevel, LoadRecommendation> = {
-  low: { wallMultiplier: 1, perimeters: 3, minBottomFloorMm: 1 },
-  medium: { wallMultiplier: 1.25, perimeters: 5, minBottomFloorMm: 1.3 },
-  high: { wallMultiplier: 1.5, perimeters: 7, minBottomFloorMm: 1.6 },
+  low: { wallMultiplier: 1, perimeters: 3 },
+  medium: { wallMultiplier: 1.25, perimeters: 5 },
+  high: { wallMultiplier: 1.5, perimeters: 7 },
 };
 
 export const orientationRecommendations: Record<PrintOrientation, { wallMultiplier: number; extraPerimeters: number }> = {
@@ -249,25 +356,12 @@ export function fromMillimeters(value: number, unit: UnitSystem): number {
   return unit === 'inch' ? value / 25.4 : value;
 }
 
-export function unitStep(unit: UnitSystem): number {
-  return unit === 'inch' ? 0.005 : 0.1;
-}
-
-export function snapMillimetersToUnitStep(valueMm: number, unit: UnitSystem, direction: 'nearest' | 'up' = 'nearest'): number {
-  const step = unitStep(unit);
-  const value = fromMillimeters(valueMm, unit) / step;
-  const snapped = direction === 'up' ? Math.ceil(value - 1e-9) : Math.round(value);
-  return toMillimeters(snapped * step, unit);
-}
-
-export function assessDesign(
+export function calculateDesignParameters(
   thread: ThreadSpec,
   loadLevel: LoadLevel,
   orientation: PrintOrientation,
-  edgeDistanceMm: number,
-  partThicknessMm: number,
   insertStyle: InsertStyle = '01_standard_dual_knurl',
-): DesignAssessment {
+): DesignParameters {
   const load = loadRecommendations[loadLevel];
   const print = orientationRecommendations[orientation];
   const style = insertStyles[insertStyle];
@@ -276,40 +370,10 @@ export function assessDesign(
     * load.wallMultiplier
     * print.wallMultiplier
     * style.wallMultiplierByLoad[loadLevel];
-  const minimumEdgeDistanceMm = thread.holeDiameterMm / 2 + minWallMm;
-  const minimumPartThicknessMm = holeDepthMm + load.minBottomFloorMm;
-  const remainingBottomMm = partThicknessMm - holeDepthMm;
-  const isThroughHole = partThicknessMm <= holeDepthMm;
-  const edgeMargin = edgeDistanceMm - minimumEdgeDistanceMm;
-  const edgeStatus: DesignStatus = edgeMargin >= 0
-    ? 'ok'
-    : edgeMargin >= -minWallMm * 0.25
-      ? 'warning'
-      : 'danger';
-  const bottomStatus: DesignStatus = isThroughHole
-    ? 'warning'
-    : remainingBottomMm >= load.minBottomFloorMm - 1e-9
-      ? 'ok'
-      : remainingBottomMm >= load.minBottomFloorMm * 0.4
-        ? 'warning'
-        : 'danger';
-  const overallStatus: DesignStatus =
-    edgeStatus === 'danger' || bottomStatus === 'danger'
-      ? 'danger'
-      : edgeStatus === 'warning' || bottomStatus === 'warning'
-        ? 'warning'
-        : 'ok';
 
   return {
-    edgeStatus,
-    bottomStatus,
-    overallStatus,
     holeDepthMm,
     minWallMm,
-    minimumEdgeDistanceMm,
-    minimumPartThicknessMm,
-    remainingBottomMm,
-    isThroughHole,
     perimeters: load.perimeters + print.extraPerimeters,
   };
 }

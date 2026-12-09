@@ -1,14 +1,20 @@
 import {
-  assessDesign,
+  DEFAULT_QUICK_PRESET_ID,
+  QUICK_PRESETS,
+  SECONDARY_PROFILE_IDS,
+  calculateDesignParameters,
   fromMillimeters,
   getThreadSpec,
+  inferUnitFromThread,
   insertStyleIds,
   insertStyles,
+  isProfileCompatibleWithSize,
+  preferredThreadForDiameter,
   threadCatalog,
+  threadDiameterGroups,
+  threadsForUnit,
+  resolveThreadForUnit,
   insertTemperatures,
-  snapMillimetersToUnitStep,
-  toMillimeters,
-  unitStep,
   type InsertMaterial,
   type InsertStyle,
   type LoadLevel,
@@ -23,18 +29,14 @@ const orientations: PrintOrientation[] = ['0', '45', '90'];
 const units: UnitSystem[] = ['mm', 'inch'];
 const threadFamilies = ['all', 'metric', 'M2', 'M2.5', 'M3', 'M4', 'M5', 'M6', 'M8', 'M10', 'imperial'] as const;
 type ThreadFamilyFilter = typeof threadFamilies[number];
-const lengthLimitMm = 30;
 
 interface CalculatorState {
   thread: string;
   insertStyle: InsertStyle;
-  threadFamily: ThreadFamilyFilter;
   load: LoadLevel;
   material: InsertMaterial;
   orientation: PrintOrientation;
   unit: UnitSystem;
-  edgeMm: number;
-  thicknessMm: number;
 }
 
 function isOneOf<T extends string>(value: string | null, choices: readonly T[]): value is T {
@@ -54,14 +56,6 @@ function formatLength(valueMm: number, unit: UnitSystem, locale: string): string
   }).format(value)} ${unit === 'inch' ? 'in' : 'mm'}`;
 }
 
-function inputLength(valueMm: number, unit: UnitSystem): string {
-  return fromMillimeters(valueMm, unit).toFixed(unit === 'inch' ? 3 : 1);
-}
-
-function queryLength(valueMm: number, unit: UnitSystem): string {
-  return String(Number(inputLength(valueMm, unit)));
-}
-
 function threadFamily(threadId: string): Exclude<ThreadFamilyFilter, 'all' | 'metric' | 'imperial'> | 'imperial' {
   const thread = getThreadSpec(threadId);
   if (!thread) return 'M3';
@@ -70,13 +64,13 @@ function threadFamily(threadId: string): Exclude<ThreadFamilyFilter, 'all' | 'me
     : thread.label.split(' × ')[0] as Exclude<ThreadFamilyFilter, 'all' | 'metric' | 'imperial'>;
 }
 
-function threadLengthHint(
-  threadId: string,
-  text: { shortInsert: string; mediumInsert: string; longInsert: string },
-): string {
+function defaultProfileForThread(threadId: string): InsertStyle {
   const thread = getThreadSpec(threadId);
-  if (!thread) return '';
-  return thread.lengthMm <= 4 ? text.shortInsert : thread.lengthMm <= 8 ? text.mediumInsert : text.longInsert;
+  if (!thread) throw new Error(`Thread "${threadId}" is missing from the insert catalog.`);
+  if (thread.id === 'm3x5x4-voron') return '06_voron_spec';
+  if (thread.lengthMm <= 4) return '02_short_single_knurl';
+  if (thread.lengthMm > 8) return '04_long_triple_knurl';
+  return '01_standard_dual_knurl';
 }
 
 function matchesThreadFamily(threadId: string, family: ThreadFamilyFilter): boolean {
@@ -94,9 +88,16 @@ function initializeCalculator(): void {
   const locale = root.dataset.locale === 'cs' ? 'cs' : 'en';
   const text = ui[locale].heatSet;
   const params = new URLSearchParams(window.location.search);
-  const unit = readEnum(params.get('unit'), units, 'mm');
-  const rawThread = params.get('thread') ?? '';
-  let initialThread = getThreadSpec(rawThread)?.id ?? 'm3x5_7';
+  const defaultPreset = QUICK_PRESETS.find((preset) => preset.id === DEFAULT_QUICK_PRESET_ID);
+  if (!defaultPreset) throw new Error('The default quick preset is missing from the insert catalog.');
+  const rawThread = params.get('thread');
+  const inferredUnit = inferUnitFromThread(rawThread) ?? defaultPreset.unit;
+  const requestedUnit = params.get('unit');
+  const hasExplicitUnit = isOneOf(requestedUnit, units);
+  const unit = readEnum(requestedUnit, units, inferredUnit);
+  let initialThread = rawThread === null && !hasExplicitUnit
+    ? defaultPreset.threadId
+    : resolveThreadForUnit(rawThread, unit).id;
   const rawStyle = params.get('profile');
   const styleAliases: Record<string, InsertStyle> = {
     ruthex: '01_standard_dual_knurl',
@@ -106,32 +107,23 @@ function initializeCalculator(): void {
   };
   const initialStyle = rawStyle && styleAliases[rawStyle]
     ? styleAliases[rawStyle]
-    : readEnum(rawStyle, insertStyleIds, '01_standard_dual_knurl');
+    : readEnum(rawStyle, insertStyleIds, defaultPreset.profileId);
   const requestedFamily = readEnum(params.get('family'), threadFamilies, 'all');
   if (!matchesThreadFamily(initialThread, requestedFamily)) {
-    initialThread = threadCatalog.find((thread) => matchesThreadFamily(thread.id, requestedFamily))?.id ?? initialThread;
+    initialThread = threadsForUnit(unit).find((thread) => matchesThreadFamily(thread.id, requestedFamily))?.id ?? initialThread;
   }
-  const initialEdge = params.has('edge') ? Number(params.get('edge')) : Number.NaN;
-  const thicknessParam = params.get('thick') ?? params.get('thickness');
-  const initialThickness = thicknessParam === null ? Number.NaN : Number(thicknessParam);
-  const readInitialLength = (value: number, fallback: number): number => {
-    if (!Number.isFinite(value)) return fallback;
-    return snapMillimetersToUnitStep(
-      Math.max(0, Math.min(lengthLimitMm, toMillimeters(value, unit))),
-      unit,
-    );
-  };
+  const compatibleInitialStyle = isProfileCompatibleWithSize(initialThread, initialStyle)
+    ? initialStyle
+    : defaultProfileForThread(initialThread);
   const state: CalculatorState = {
     thread: initialThread,
-    threadFamily: requestedFamily === 'all' ? threadFamily(initialThread) : requestedFamily,
-    insertStyle: initialStyle,
-    load: readEnum(params.get('load'), loads, 'medium'),
-    material: readEnum(params.get('mat') ?? params.get('material'), materials, 'PLA'),
-    orientation: readEnum(params.get('orient'), orientations, '0'),
+    insertStyle: compatibleInitialStyle,
+    load: readEnum(params.get('load'), loads, defaultPreset.load),
+    material: readEnum(params.get('mat') ?? params.get('material'), materials, defaultPreset.material),
+    orientation: readEnum(params.get('orient'), orientations, defaultPreset.orientation),
     unit,
-    edgeMm: readInitialLength(initialEdge, 6),
-    thicknessMm: readInitialLength(initialThickness, 12),
   };
+  let profileMoreOpen = SECONDARY_PROFILE_IDS.includes(initialStyle);
 
   const select = <T extends Element>(selector: string): T | null => root.querySelector<T>(selector);
   const output = (name: string): HTMLElement | null => select(`[data-output="${name}"]`);
@@ -150,10 +142,10 @@ function initializeCalculator(): void {
     const previous = metricValues.get(name);
     element.textContent = value;
     if (flash && previous !== undefined && previous !== value) {
-      const card = element.closest<HTMLElement>('.aw-tool-metrics > div');
-      card?.classList.remove('aw-value-flash');
+      const row = element.closest<HTMLElement>('[data-output-row]');
+      row?.classList.remove('aw-value-flash');
       void element.offsetWidth;
-      card?.classList.add('aw-value-flash');
+      row?.classList.add('aw-value-flash');
     }
     metricValues.set(name, value);
   };
@@ -162,89 +154,78 @@ function initializeCalculator(): void {
     const url = new URL(window.location.href);
     url.searchParams.set('unit', state.unit);
     url.searchParams.set('thread', state.thread);
-    url.searchParams.set('family', state.threadFamily);
+    url.searchParams.set('family', threadFamily(state.thread));
     url.searchParams.set('profile', state.insertStyle);
     url.searchParams.set('load', state.load);
     url.searchParams.set('mat', state.material);
     url.searchParams.set('orient', state.orientation);
-    url.searchParams.set('edge', queryLength(state.edgeMm, state.unit));
-    url.searchParams.set('thick', queryLength(state.thicknessMm, state.unit));
     url.searchParams.delete('material');
+    url.searchParams.delete('edge');
+    url.searchParams.delete('thick');
     url.searchParams.delete('thickness');
     window.history.replaceState(window.history.state, '', url);
   };
 
-  const updateMinimumMarker = (
-    key: 'edge' | 'thickness',
-    minimumMm: number,
-  ): void => {
-    const marker = select<HTMLButtonElement>(`[data-min-marker="${key}"]`);
-    const label = select<HTMLElement>(`[data-min-label="${key}"]`);
-    if (!marker || !label) return;
-    const displayMinimumMm = snapMillimetersToUnitStep(minimumMm, state.unit, 'up');
-    const formatted = formatLength(displayMinimumMm, state.unit, locale);
-    label.textContent = `${text.minimumMarker}: ${formatted}`;
-    const accessibleLabel = `${text.setMinimum} ${formatted}`;
-    marker.setAttribute('aria-label', accessibleLabel);
-    marker.title = accessibleLabel;
-    marker.dataset.minimumMm = String(displayMinimumMm);
+  const renderLengthOptions = (): void => {
+    const group = threadDiameterGroups.find((item) => item.threads.some((thread) => thread.id === state.thread));
+    if (!group) throw new Error(`Thread "${state.thread}" has no diameter group.`);
+    const container = select<HTMLElement>('[data-length-options]');
+    if (!container) throw new Error('The thread length pill container is missing.');
+    const buttons = group.threads.map((thread) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'aw-tool-pill aw-tool-length-pill';
+      button.dataset.threadChoice = thread.id;
+      button.setAttribute('aria-pressed', String(thread.id === state.thread));
+
+      const value = document.createElement('span');
+      value.textContent = formatLength(thread.lengthMm, state.unit, locale);
+      const lengthKind = document.createElement('small');
+      const lengthLabel = thread.id === 'm3x5x4-voron'
+        ? text.voronLengthLabel
+        : thread.lengthMm <= 4
+          ? text.shortLengthLabel
+          : thread.lengthMm > 8 ? text.longLengthLabel : text.standardLengthLabel;
+      lengthKind.textContent = `(${lengthLabel})`;
+      button.append(value, lengthKind);
+      return button;
+    });
+    container.replaceChildren(...buttons);
   };
 
   const render = (flash = false): void => {
     const thread = getThreadSpec(state.thread);
-    if (!thread) return;
+    if (!thread) throw new Error(`Thread "${state.thread}" is missing from the insert catalog.`);
     const profile = insertStyles[state.insertStyle];
-    const assessment = assessDesign(thread, state.load, state.orientation, state.edgeMm, state.thicknessMm, state.insertStyle);
-    const unitLabel = state.unit === 'inch' ? 'in' : 'mm';
-    const step = unitStep(state.unit);
-    const max = Math.floor(fromMillimeters(lengthLimitMm, state.unit) / step + 1e-9) * step;
+    const parameters = calculateDesignParameters(thread, state.load, state.orientation, state.insertStyle);
     const dimensions = {
       insertOd: thread.insertDiameterMm,
       hole: thread.holeDiameterMm,
       length: thread.lengthMm,
-      chamferDepth: Math.max(0.1, (thread.insertDiameterMm - thread.holeDiameterMm) / 2),
-      holeDepth: assessment.holeDepthMm,
     };
     const format = (value: number): string => formatLength(value, state.unit, locale);
 
-    root.dataset.overallStatus = assessment.overallStatus;
-    root.dataset.edgeStatus = assessment.edgeStatus;
-    root.dataset.bottomStatus = assessment.bottomStatus;
-    root.dataset.throughHole = String(assessment.isThroughHole);
     root.dataset.insertStyle = state.insertStyle;
-    root.dataset.threadFamily = state.threadFamily;
+    root.dataset.threadFamily = threadFamily(state.thread);
 
-    setMetric('insertDimensions', `D1 ${format(dimensions.insertOd)} · L ${format(dimensions.length)}`, flash);
     setMetric('holeDiameter', `Ø ${format(dimensions.hole)}`, flash);
-    setMetric('blindHoleDepth', `L + ${format(1)} = ${format(assessment.holeDepthMm)}`, flash);
-    setMetric('chamfer', `45° · D1 ${format(dimensions.insertOd)}`, flash);
-    setMetric('minimumWall', `W = ${format(assessment.minWallMm)}`, flash);
-    setMetric('minimumEdge', format(assessment.minimumEdgeDistanceMm), flash);
-    setMetric('minimumThickness', format(assessment.minimumPartThicknessMm), flash);
-    setMetric('perimeters', String(assessment.perimeters), flash);
+    setMetric('blindHoleDepth', format(parameters.holeDepthMm), flash);
+    setMetric('minimumWall', format(parameters.minWallMm), flash);
+    setMetric('perimeters', String(parameters.perimeters), flash);
     setMetric('temperature', `${insertTemperatures[state.material]} °C`, flash);
-    const perimeterLabel = select<HTMLElement>('[data-metric-label="perimeters"]');
-    if (perimeterLabel) perimeterLabel.textContent = text.perimeters;
-    setText('statusTitle', text[`status${assessment.overallStatus === 'ok' ? 'Ok' : assessment.overallStatus === 'warning' ? 'Warning' : 'Danger'}`]);
-    setText('edgeMessage', text[`edge${assessment.edgeStatus === 'ok' ? 'Ok' : assessment.edgeStatus === 'warning' ? 'Warning' : 'Danger'}`]);
-    setText('bottomMessage', assessment.isThroughHole
-      ? text.throughHoleWarning.replace('{clearance}', format(1))
-      : assessment.bottomStatus === 'ok'
-        ? text.bottomOk
-        : assessment.bottomStatus === 'warning'
-          ? text.bottomWarning
-          : text.bottomDanger);
+    setMetric('orientationAngle', `${state.orientation}°`, flash);
+    setMetric('orientationNote', text[`orientationNote${state.orientation}`], flash);
 
     const tier = {
-      short: { insertTop: 138, insertBottom: 266, blindHoleBottom: 470, partBottom: 490, viewBoxHeight: 540 },
-      standard: { insertTop: 88, insertBottom: 266, blindHoleBottom: 500, partBottom: 520, viewBoxHeight: 570 },
-      tall: { insertTop: 78, insertBottom: 272, blindHoleBottom: 510, partBottom: 530, viewBoxHeight: 580 },
+      short: { insertTop: 138, insertBottom: 266, blindHoleBottom: 485, partTop: 350, partBottom: 505, viewBoxHeight: 555 },
+      standard: { insertTop: 88, insertBottom: 266, blindHoleBottom: 515, partTop: 350, partBottom: 535, viewBoxHeight: 585 },
+      tall: { insertTop: 78, insertBottom: 272, blindHoleBottom: 519, partTop: 344, partBottom: 539, viewBoxHeight: 589 },
     }[profile.heightTier];
     const centerX = 205;
     const insertTop = tier.insertTop;
     const insertBottom = tier.insertBottom;
     const insertHeight = insertBottom - insertTop;
-    const partTop = 335;
+    const partTop = tier.partTop;
     const partBottom = tier.partBottom;
     const partLeft = 95;
     const edgeX = 315;
@@ -252,12 +233,10 @@ function initializeCalculator(): void {
     const profileUsage = select<HTMLElement>('[data-profile-usage]');
     const profileAdvantages = select<HTMLElement>('[data-profile-advantages]');
     const profileCautions = select<HTMLElement>('[data-profile-cautions]');
-    if (profileName) profileName.textContent = `${profile.id.slice(0, 2)} · ${profile.name[locale]}`;
+    if (profileName) profileName.textContent = profile.name[locale];
     if (profileUsage) profileUsage.textContent = profile.usage[locale];
     if (profileAdvantages) profileAdvantages.textContent = profile.advantages[locale];
     if (profileCautions) profileCautions.textContent = profile.cautions[locale];
-    const threadHint = select<HTMLElement>('[data-thread-hint]');
-    if (threadHint) threadHint.textContent = threadLengthHint(thread.id, text);
     const insertRadius = profile.id === '06_voron_spec' ? 76 : 68;
     const holeRadius = 64;
     const innerRadius = 36;
@@ -427,23 +406,27 @@ function initializeCalculator(): void {
     setAttr('insert-slot', 'visibility', profile.isSlotted ? 'visible' : 'hidden');
     setAttr('insert-axis', 'x1', centerX);
     setAttr('insert-axis', 'x2', centerX);
-    setAttr('insert-axis', 'y1', 42);
-    setAttr('insert-axis', 'y2', partTop - 10);
+    setAttr('insert-axis', 'y1', 47);
+    setAttr('insert-axis', 'y2', insertTop - 27);
+    setAttr('insert-axis-lower', 'x1', centerX);
+    setAttr('insert-axis-lower', 'x2', centerX);
+    setAttr('insert-axis-lower', 'y1', insertTop + 8);
+    setAttr('insert-axis-lower', 'y2', partTop - 10);
     setAttr('insert-diameter-extension-left', 'x1', centerX - insertOuterRadius);
     setAttr('insert-diameter-extension-left', 'x2', centerX - insertOuterRadius);
-    setAttr('insert-diameter-extension-left', 'y1', 60);
+    setAttr('insert-diameter-extension-left', 'y1', 45);
     setAttr('insert-diameter-extension-left', 'y2', insertTop);
     setAttr('insert-diameter-extension-right', 'x1', centerX + insertOuterRadius);
     setAttr('insert-diameter-extension-right', 'x2', centerX + insertOuterRadius);
-    setAttr('insert-diameter-extension-right', 'y1', 60);
+    setAttr('insert-diameter-extension-right', 'y1', 45);
     setAttr('insert-diameter-extension-right', 'y2', insertTop);
     setAttr('insert-diameter-dimension', 'x1', centerX - insertOuterRadius);
     setAttr('insert-diameter-dimension', 'x2', centerX + insertOuterRadius);
-    setAttr('insert-diameter-dimension', 'y1', 60);
-    setAttr('insert-diameter-dimension', 'y2', 60);
+    setAttr('insert-diameter-dimension', 'y1', 45);
+    setAttr('insert-diameter-dimension', 'y2', 45);
     setAttr('insert-diameter-label', 'x', centerX);
-    setAttr('insert-diameter-label', 'y', 49);
-    setText('insert-diameter-label', 'Ø D1');
+    setAttr('insert-diameter-label', 'y', 34);
+    setText('insert-diameter-label', `Ø ${format(dimensions.insertOd)}`);
     const lengthDimensionX = centerX - insertOuterRadius - 28;
     const lengthMidY = insertTop + insertHeight / 2;
     setAttr('insert-length-dimension', 'x1', lengthDimensionX);
@@ -453,9 +436,9 @@ function initializeCalculator(): void {
     setAttr('insert-length-label', 'x', lengthDimensionX - 10);
     setAttr('insert-length-label', 'y', lengthMidY);
     setAttr('insert-length-label', 'transform', `rotate(-90 ${lengthDimensionX - 10} ${lengthMidY})`);
-    setText('insert-length-label', 'L');
+    setText('insert-length-label', format(dimensions.length));
     setAttr('thread-label', 'x', centerX);
-    setAttr('thread-label', 'y', insertTop - 1);
+    setAttr('thread-label', 'y', insertTop - 8);
     setText('thread-label', thread.label.split(' × ')[0].replace(/\s+(?:UNC|UNF)$/, ''));
     const badgeY = insertBottom + 8;
     setAttr('hole-guide-left', 'x1', centerX - holeRadius);
@@ -474,7 +457,7 @@ function initializeCalculator(): void {
     setAttr(
       'insertion-arrow',
       'd',
-      `M ${centerX - 3} ${badgeY + 26} H ${centerX + 3} V ${partTop - 20} H ${centerX + 11} L ${centerX} ${partTop - 8} L ${centerX - 11} ${partTop - 20} H ${centerX - 3} Z`,
+      `M ${centerX - 4.95} ${badgeY + 36} H ${centerX + 4.95} V ${partTop - 10} H ${centerX + 18.15} L ${centerX} ${partTop + 2} L ${centerX - 18.15} ${partTop - 10} H ${centerX - 4.95} Z`,
     );
     const blindHoleLabelX = centerX - holeRadius / 2;
     const blindHoleLabelY = partTop + (blindHoleBottom - partTop) / 2;
@@ -556,7 +539,7 @@ function initializeCalculator(): void {
     setText('wall-label', 'W min');
     root.querySelector<SVGSVGElement>('svg[role="img"]')?.setAttribute(
       'viewBox',
-      `0 40 360 ${tier.viewBoxHeight}`,
+      `0 10 360 ${tier.viewBoxHeight}`,
     );
 
     setAttr('section-part', 'fill', `url(#hsi-calc-hatch-part-${state.orientation})`);
@@ -565,47 +548,67 @@ function initializeCalculator(): void {
     root.querySelectorAll<HTMLButtonElement>('[data-unit]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.unit === state.unit));
     });
+    const activeThreadSystem = state.unit === 'mm' ? 'metric' : 'imperial';
+    root.querySelectorAll<HTMLElement>('[data-thread-system]').forEach((group) => {
+      group.hidden = group.dataset.threadSystem !== activeThreadSystem;
+    });
+    const threadSummary = select<HTMLElement>('[data-thread-summary]');
+    if (!threadSummary) throw new Error('The active thread summary is missing.');
+    const summaryLength = formatLength(thread.lengthMm, state.unit, locale)
+      .replace(/ mm$/, '')
+      .replace(/ in$/, '"');
+    const nominalThread = thread.label.split(' × ')[0].replace(/\s+(?:UNC|UNF)$/, '');
+    const summaryThread = thread.id === 'm3x5x4-voron'
+      ? thread.label.replace(/\s+×\s*/g, '×').replace(/\s+\(Voron\)$/, '')
+      : `${nominalThread}×${summaryLength}`;
+    threadSummary.textContent = `${summaryThread} · ${state.material}`;
+    root.querySelectorAll<HTMLButtonElement>('[data-quick-preset]').forEach((button) => {
+      const preset = QUICK_PRESETS.find((item) => item.id === button.dataset.quickPreset);
+      button.setAttribute('aria-pressed', String(Boolean(
+        preset
+        && preset.threadId === state.thread
+        && preset.profileId === state.insertStyle
+        && preset.material === state.material
+        && preset.load === state.load
+        && preset.orientation === state.orientation
+        && preset.unit === state.unit,
+      )));
+    });
+    for (const preset of QUICK_PRESETS) {
+      const presetThread = getThreadSpec(preset.threadId);
+      if (!presetThread) throw new Error(`Thread "${preset.threadId}" for preset "${preset.id}" is missing from the insert catalog.`);
+      const badge = select<HTMLElement>(`[data-preset-hole="${preset.id}"]`);
+      if (!badge) throw new Error(`The hole-diameter badge for preset "${preset.id}" is missing.`);
+      badge.textContent = `Ø ${formatLength(presetThread.holeDiameterMm, state.unit, locale)}`;
+    }
+    const selectedDiameterGroup = threadDiameterGroups.find((group) => group.threads.some((item) => item.id === state.thread));
+    if (!selectedDiameterGroup) throw new Error(`Thread "${state.thread}" has no diameter group.`);
+    root.querySelectorAll<HTMLButtonElement>('[data-diameter-group]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.diameterGroup === selectedDiameterGroup.id));
+    });
+    renderLengthOptions();
+    root.querySelectorAll<HTMLButtonElement>('[data-profile-choice]').forEach((button) => {
+      const profileId = button.dataset.profileChoice ?? '';
+      const compatible = isProfileCompatibleWithSize(state.thread, profileId);
+      button.disabled = !compatible;
+      button.setAttribute('aria-disabled', String(!compatible));
+      button.setAttribute('aria-pressed', String(profileId === state.insertStyle));
+    });
+    const moreProfiles = select<HTMLButtonElement>('[data-profile-more-toggle]');
+    const profileDrawer = select<HTMLElement>('[data-profile-more]');
+    if (!moreProfiles || !profileDrawer) throw new Error('The additional profile controls are missing.');
+    moreProfiles.setAttribute('aria-expanded', String(profileMoreOpen));
+    moreProfiles.textContent = profileMoreOpen ? text.fewerProfiles : text.moreProfiles;
+    profileDrawer.hidden = !profileMoreOpen;
+    root.querySelectorAll<HTMLButtonElement>('[data-material]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.material === state.material));
+    });
     root.querySelectorAll<HTMLButtonElement>('[data-load]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.load === state.load));
     });
     root.querySelectorAll<HTMLButtonElement>('[data-orientation]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.orientation === state.orientation));
     });
-    const familySelect = select<HTMLSelectElement>('[data-family-filter]');
-    const threadSelect = select<HTMLSelectElement>('[data-thread]');
-    const profileSelect = select<HTMLSelectElement>('[data-insert-style]');
-    const materialSelect = select<HTMLSelectElement>('[data-material]');
-    if (familySelect) familySelect.value = state.threadFamily;
-    if (threadSelect) {
-      threadSelect.value = state.thread;
-      threadSelect.querySelectorAll<HTMLOptionElement>('option').forEach((option) => {
-        option.hidden = !matchesThreadFamily(option.value, state.threadFamily);
-      });
-      threadSelect.querySelectorAll<HTMLOptGroupElement>('optgroup').forEach((group) => {
-        group.hidden = !Array.from(threadSelect.options).some(
-          (option) => option.parentElement === group && !option.hidden,
-        );
-      });
-    }
-    if (profileSelect) profileSelect.value = state.insertStyle;
-    if (materialSelect) materialSelect.value = state.material;
-    (['edge', 'thickness'] as const).forEach((key) => {
-      const stateValue = key === 'edge' ? state.edgeMm : state.thicknessMm;
-      const number = select<HTMLInputElement>(`[data-number="${key}"]`);
-      if (number) {
-        number.min = '0';
-        number.max = String(max);
-        number.step = String(step);
-        if (number !== document.activeElement) number.value = inputLength(stateValue, state.unit);
-      }
-    });
-    root.querySelectorAll<HTMLElement>('[data-unit-label]').forEach((label) => {
-      label.textContent = unitLabel;
-    });
-    const edgeMinimum = snapMillimetersToUnitStep(assessment.minimumEdgeDistanceMm, state.unit, 'up');
-    const thicknessMinimum = snapMillimetersToUnitStep(assessment.minimumPartThicknessMm, state.unit, 'up');
-    updateMinimumMarker('edge', edgeMinimum);
-    updateMinimumMarker('thickness', thicknessMinimum);
     syncUrl();
   };
 
@@ -614,9 +617,14 @@ function initializeCalculator(): void {
       const nextUnit = units.find((value) => value === button.dataset.unit);
       if (!nextUnit || nextUnit === state.unit) return;
       state.unit = nextUnit;
-      state.edgeMm = snapMillimetersToUnitStep(state.edgeMm, state.unit);
-      state.thicknessMm = snapMillimetersToUnitStep(state.thicknessMm, state.unit);
-      render();
+      const nextThread = resolveThreadForUnit(state.thread, nextUnit);
+      if (nextThread.id !== state.thread) {
+        state.thread = nextThread.id;
+        if (!isProfileCompatibleWithSize(state.thread, state.insertStyle)) {
+          state.insertStyle = defaultProfileForThread(state.thread);
+        }
+      }
+      render(true);
     });
   });
   root.querySelectorAll<HTMLButtonElement>('[data-load]').forEach((button) => {
@@ -635,68 +643,62 @@ function initializeCalculator(): void {
       render(true);
     });
   });
-  select<HTMLSelectElement>('[data-family-filter]')?.addEventListener('change', (event) => {
-    const value = (event.currentTarget as HTMLSelectElement).value;
-    if (!isOneOf(value, threadFamilies)) return;
-    state.threadFamily = value;
-    const matchingThread = threadCatalog.find((thread) => matchesThreadFamily(thread.id, value));
-    if (matchingThread) state.thread = matchingThread.id;
-    render(true);
-  });
-  select<HTMLSelectElement>('[data-insert-style]')?.addEventListener('change', (event) => {
-    const value = (event.currentTarget as HTMLSelectElement).value;
-    if (isOneOf(value, insertStyleIds)) state.insertStyle = value;
-    render(true);
-  });
-  select<HTMLSelectElement>('[data-thread]')?.addEventListener('change', (event) => {
-    const value = (event.currentTarget as HTMLSelectElement).value;
-    if (getThreadSpec(value)) {
-      state.thread = value;
-      state.threadFamily = threadFamily(value);
-    }
-    render(true);
-  });
-  select<HTMLSelectElement>('[data-material]')?.addEventListener('change', (event) => {
-    const value = (event.currentTarget as HTMLSelectElement).value;
-    if (isOneOf(value, materials)) state.material = value;
-    render(true);
-  });
-  (['edge', 'thickness'] as const).forEach((key) => {
-    root.querySelectorAll<HTMLInputElement>(`[data-number="${key}"]`).forEach((input) => {
-      input.addEventListener('input', () => {
-        if (input.value.trim() === '') return;
-        const value = Number(input.value);
-        if (!Number.isFinite(value)) return;
-        const boundedValue = Math.max(0, Math.min(fromMillimeters(lengthLimitMm, state.unit), value));
-        const valueMm = toMillimeters(boundedValue, state.unit);
-        if (key === 'edge') state.edgeMm = valueMm;
-        else state.thicknessMm = valueMm;
-        render();
-      });
-      input.addEventListener('change', () => {
-        const value = Number(input.value);
-        const boundedValue = Number.isFinite(value)
-          ? Math.max(0, Math.min(fromMillimeters(lengthLimitMm, state.unit), value))
-          : 0;
-        const valueMm = snapMillimetersToUnitStep(toMillimeters(boundedValue, state.unit), state.unit);
-        if (key === 'edge') state.edgeMm = valueMm;
-        else state.thicknessMm = valueMm;
-        render();
-      });
-    });
-  });
-  root.querySelectorAll<HTMLButtonElement>('[data-min-marker]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const key = button.dataset.minMarker;
-      const valueMm = Number(button.dataset.minimumMm);
-      if (!Number.isFinite(valueMm)) return;
-      if (key === 'edge') state.edgeMm = valueMm;
-      else if (key === 'thickness') state.thicknessMm = valueMm;
-      else return;
-      render();
-    });
-  });
+  root.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const button = event.target.closest<HTMLButtonElement>('button');
+    if (!button || !root.contains(button) || button.disabled) return;
 
+    const preset = QUICK_PRESETS.find((item) => item.id === button.dataset.quickPreset);
+    if (preset) {
+      state.thread = preset.threadId;
+      state.insertStyle = preset.profileId;
+      state.material = preset.material;
+      state.load = preset.load;
+      state.orientation = preset.orientation;
+      state.unit = preset.unit;
+      render(true);
+      return;
+    }
+
+    const diameterGroup = threadDiameterGroups.find((group) => group.id === button.dataset.diameterGroup);
+    if (diameterGroup) {
+      state.thread = preferredThreadForDiameter(diameterGroup).id;
+      if (!isProfileCompatibleWithSize(state.thread, state.insertStyle)) {
+        state.insertStyle = defaultProfileForThread(state.thread);
+      }
+      render(true);
+      return;
+    }
+
+    const selectedThread = getThreadSpec(button.dataset.threadChoice ?? '');
+    if (selectedThread) {
+      state.thread = selectedThread.id;
+      if (!isProfileCompatibleWithSize(state.thread, state.insertStyle)) {
+        state.insertStyle = defaultProfileForThread(state.thread);
+      }
+      render(true);
+      return;
+    }
+
+    const selectedProfile = button.dataset.profileChoice ?? '';
+    if (isOneOf(selectedProfile, insertStyleIds) && isProfileCompatibleWithSize(state.thread, selectedProfile)) {
+      state.insertStyle = selectedProfile;
+      render(true);
+      return;
+    }
+
+    const selectedMaterial = button.dataset.material ?? '';
+    if (isOneOf(selectedMaterial, materials)) {
+      state.material = selectedMaterial;
+      render(true);
+      return;
+    }
+
+    if (button.hasAttribute('data-profile-more-toggle')) {
+      profileMoreOpen = !profileMoreOpen;
+      render();
+    }
+  });
   const copyButton = select<HTMLButtonElement>('[data-copy]');
   const feedback = select<HTMLElement>('[data-copy-feedback]');
   let feedbackTimeout = 0;
