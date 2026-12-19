@@ -25,6 +25,15 @@ per-workflow `GITHUB_RUN_NUMBER`, which the site does not currently display.
 - Updated the exact CAD preview and exports to use the same mounted geometry; the textured print bed is now one opaque 2 mm beveled solid with its SVG texture on the top cap only.
 - Kept the bed centered and fully visible in preset views, retained fractional-inch diameter presets, and made mounting dimensions respond to the mm/inch display setting while exports remain in millimeters.
 
+## [1.1.0](https://github.com/vasc-art50/3DTweets/compare/v1.0.0...v1.1.0) (2026-12-19)
+
+
+### Features
+
+* add CAD validation utilities for STEP and STL formats ([d590511](https://github.com/vasc-art50/3DTweets/commit/d590511c98eee0a908f8ed330388a8a26c46c8b5))
+* update project version to 1.0.0 and add automated release workflow ([a303dbd](https://github.com/vasc-art50/3DTweets/commit/a303dbdf846bacfc87615b01a7c2be4f172dc1e1))
+* update release workflow to use GITHUB_TOKEN and improve auto-merge conditions ([5c67ab3](https://github.com/vasc-art50/3DTweets/commit/5c67ab379105ed849cb4457ecc7e8226d562d08e))
+
 ## [1.0.0] - 2026-12-19 (uncommitted; Git baseline build #113 · fc0352b5)
 
 ### Added
