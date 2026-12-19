@@ -14,6 +14,17 @@ per-workflow `GITHUB_RUN_NUMBER`, which the site does not currently display.
 
 ## Unreleased
 
+### Added
+
+- Automatic merging of Release Please pull requests.
+- Bilingual snap-on pipe and rod clip configurator with browser-side CAD export, strain checks, and interactive 3D preview.
+
+### Changed
+
+- Replaced the pipe-clip base controls with eight localized mounting variants and variant-specific inputs, including minimum-wall-aware holes, pockets, and 2.5 mm rounded mounting roots.
+- Updated the exact CAD preview and exports to use the same mounted geometry; the textured print bed is now one opaque 2 mm beveled solid with its SVG texture on the top cap only.
+- Kept the bed centered and fully visible in preset views, retained fractional-inch diameter presets, and made mounting dimensions respond to the mm/inch display setting while exports remain in millimeters.
+
 ## [1.0.0] - 2026-12-19 (uncommitted; Git baseline build #113 · fc0352b5)
 
 ### Added

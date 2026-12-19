@@ -35,12 +35,16 @@
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.4",
+    "@types/three": "^0.187.0",
     "astro": "^7.4.1",
     "astro-pagefind": "^2.0.1",
     "bulma": "^1.0.4",
     "katex": "^0.19.1",
     "rehype-katex": "^7.0.1",
-    "remark-math": "^6.0.0"
+    "remark-math": "^6.0.0",
+    "replicad": "^1.2.2",
+    "replicad-opencascadejs": "^1.2.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.11",

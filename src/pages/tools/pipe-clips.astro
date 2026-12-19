@@ -1,0 +1,37 @@
+---
+import PipeClipCalculator from '../../components/tools/PipeClipCalculator.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { ui } from '../../i18n/ui';
+
+const text = ui.en.pipeClip;
+---
+
+<BaseLayout title={text.title} description={text.description}>
+  <header class="hero aw-hero">
+    <div class="hero-body container">
+      <p class="aw-eyebrow mb-2">{text.eyebrow}</p>
+      <h1 class="title aw-display">{text.title}</h1>
+      <p class="subtitle aw-hero-lead mt-3">{text.description}</p>
+    </div>
+  </header>
+  <PipeClipCalculator locale="en" />
+  <section class="section aw-section aw-tool-learning">
+    <div class="container">
+      <h2 class="title aw-section-title aw-tool-learning-title">{text.methodologyTitle}</h2>
+      <div class="columns">
+        <div class="column">
+          <article class="aw-card aw-tool-learning-card aw-tool-methodology">
+            <h3 class="title is-4">{text.methodologyTitle}</h3>
+            <p>{text.methodology}</p>
+          </article>
+        </div>
+        <div class="column">
+          <article class="aw-card aw-tool-learning-card aw-tool-guide">
+            <h3 class="title is-4">{text.printingTitle}</h3>
+            <p>{text.printing}</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

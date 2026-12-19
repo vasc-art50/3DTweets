@@ -1,0 +1,349 @@
+---
+import {
+  calculatePipeClip,
+  DEFAULT_PIPE_CLIP_STATE,
+  INCH_DIAMETER_PRESETS,
+  MATERIAL_PRESETS,
+  METRIC_DIAMETER_PRESETS,
+  type MountType,
+  type PipeClipMaterial,
+} from '../../data/pipeClips';
+import { ui } from '../../i18n/ui';
+
+interface Props {
+  locale: 'en' | 'cs';
+}
+
+const { locale } = Astro.props;
+const text = ui[locale].pipeClip;
+const initial = calculatePipeClip(DEFAULT_PIPE_CLIP_STATE);
+const format = (value: number, digits = 1) =>
+  new Intl.NumberFormat(locale === 'cs' ? 'cs-CZ' : 'en', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+const materialEntries = Object.keys(MATERIAL_PRESETS) as PipeClipMaterial[];
+const materialLabels: Record<PipeClipMaterial, string> = {
+  PLA: text.materialPLA,
+  PETG: text.materialPETG,
+  ASA: text.materialASA,
+  ABS: text.materialABS,
+  PA: text.materialPA,
+  PP: text.materialPP,
+  TPU: text.materialTPU,
+};
+const mountTypes: { type: MountType; label: string; icon: string }[] = [
+  {
+    type: 'bottom_block',
+    label: text.mountBottomBlock,
+    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M26 48h12v13H26z" fill="var(--aw-accent-soft)" stroke="var(--aw-accent)" stroke-width="2"/><circle cx="32" cy="55" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  },
+  {
+    type: 'side_flanges',
+    label: text.mountSideFlanges,
+    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 33h9m14 0h9" stroke="var(--aw-accent)" stroke-width="5" stroke-linecap="round"/><circle cx="18" cy="33" r="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="46" cy="33" r="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+  },
+  {
+    type: 'extrusion_2020',
+    label: text.mountExtrusion,
+    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20 49h24v7H20zm8 7h8v8h-8z" fill="var(--aw-accent-soft)" stroke="var(--aw-accent)" stroke-width="2"/><circle cx="32" cy="52.5" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+  },
+  {
+    type: 'ikea_skadis',
+    label: text.mountSkadis,
+    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M43 32h7v19h-9m9-14h7" fill="none" stroke="var(--aw-accent)" stroke-width="3" stroke-linejoin="round"/>',
+  },
+  {
+    type: 'edge_clamp',
+    label: text.mountEdgeClamp,
+    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M42 30h10v22H40m12-17H43" fill="none" stroke="var(--aw-accent)" stroke-width="3" stroke-linejoin="round"/><circle cx="47" cy="38" r="1.4" fill="currentColor"/>',
+  },
+  {
+    type: 'zip_tie',
+    label: text.mountZipTie,
+    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M23 51h18v10H23z" fill="var(--aw-accent-soft)" stroke="var(--aw-accent)" stroke-width="2"/><rect x="27" y="54" width="10" height="4" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+  },
+  {
+    type: 'vhb_flat',
+    label: text.mountVhb,
+    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 52h34v7H15z" fill="var(--aw-accent-soft)" stroke="var(--aw-accent)" stroke-width="2"/><path d="M20 62h24" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/>',
+  },
+  {
+    type: 'magnet_pocket',
+    label: text.mountMagnet,
+    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 51h30v10H17z" fill="var(--aw-accent-soft)" stroke="var(--aw-accent)" stroke-width="2"/><path d="M27 51v5h10v-5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M28 58h8" stroke="currentColor" stroke-width="2"/>',
+  },
+];
+const initialMountFeature = `Ø ${format(initial.mountingHoleDiameterMm ?? 0, 1)} ${text.mm}`;
+---
+
+<section
+  class="section aw-tool-section aw-pipe-clip"
+  data-pipe-clip
+  data-locale={locale}
+  data-status-ready={text.statusReady}
+  data-status-strain={text.statusStrain}
+  data-status-generating={text.statusGenerating}
+  data-status-step-ready={text.statusStepReady}
+  data-status-stl-ready={text.statusStlReady}
+  data-status-export-error={text.statusExportError}
+  data-bed-texture-error={text.bedTextureUnavailable}
+  data-preview-generating={text.previewGenerating}
+  data-preview-error={text.previewError}
+  data-metric-quick-label={text.metricQuickSizes}
+  data-inch-quick-label={text.fractionalQuickSizes}
+  data-material-ready={text.materialReady}
+  data-material-warning={text.materialWarning}
+  data-copy-success={text.copied}
+  data-copy-error={text.copyFailed}
+  data-webgl-error={text.webglUnavailable}
+  data-status-solid-count-error={text.exportSolidCountError}
+  data-units-mm={text.mm}
+  data-units-inch={text.inch}
+  data-units-label={text.units}
+  data-iso-format={text.iso}
+  data-no-mounting-hole={text.noMountingHole}
+>
+  <div class="container">
+    <div class="aw-pipe-clip-layout">
+      <aside class="aw-tool-inputs aw-pipe-clip-sidebar" aria-label={text.controls}>
+        <section class="box aw-card aw-tool-parameter-card" aria-labelledby="pipe-parameters-heading">
+          <div class="aw-pipe-parameter-heading">
+            <h2 class="title is-4" id="pipe-parameters-heading">{text.tubeParameters}</h2>
+            <div class="aw-tool-segment aw-tool-unit-toggle aw-pipe-unit-toggle" role="radiogroup" aria-label={text.units}>
+              <button type="button" data-unit="mm" aria-pressed="true">{text.mm}</button>
+              <button type="button" data-unit="inch" aria-pressed="false">{text.inch}</button>
+            </div>
+          </div>
+          <label class="aw-tool-control-label" for="pipe-diameter">{text.outerDiameter} · <span data-unit-label>{text.mm}</span></label>
+          <div class="aw-pipe-diameter-control">
+            <input id="pipe-diameter" data-input="diameterMm" type="range" min="4" max="100" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.diameterMm} />
+            <input data-input="diameterNumber" type="number" min="4" max="100" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.diameterMm} aria-label={text.outerDiameter} />
+          </div>
+          <output class="aw-pipe-diameter-readout" data-diameter-readout hidden></output>
+          <div class="aw-tool-quick-presets">
+            <span class="aw-tool-subsection-label">{text.outerDiameter}</span>
+            <div class="aw-tool-quick-preset-list aw-pipe-quick-sizes" data-diameter-presets role="group" aria-label={text.metricQuickSizes}>
+              {METRIC_DIAMETER_PRESETS.map((diameter) => (
+                <button type="button" class="aw-tool-pill" data-diameter-preset={diameter} data-preset-unit="mm" aria-pressed={diameter === DEFAULT_PIPE_CLIP_STATE.diameterMm ? 'true' : 'false'}>
+                  {format(diameter, 0)}
+                </button>
+              ))}
+              {INCH_DIAMETER_PRESETS.map(({ diameterMm, label }) => (
+                <button type="button" class="aw-tool-pill" data-diameter-preset={diameterMm} data-preset-unit="inch" aria-pressed="false" hidden>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <fieldset class="aw-pipe-fieldset">
+            <legend class="aw-tool-control-label">{text.fit}</legend>
+            <div class="aw-tool-segment aw-pipe-segment" role="radiogroup" aria-label={text.fit}>
+              <button type="button" data-fit="tight" aria-pressed="false">{text.tight}</button>
+              <button type="button" data-fit="standard" aria-pressed="true">{text.standard}</button>
+              <button type="button" data-fit="loose" aria-pressed="false">{text.loose}</button>
+            </div>
+          </fieldset>
+          <p class="aw-pipe-orientation-note">{text.orientationLocked}</p>
+          <label class="aw-tool-control-label" for="pipe-material">{text.material}</label>
+          <div class="select is-fullwidth">
+            <select id="pipe-material" data-input="material">
+              {materialEntries.map((material) => (
+                <option value={material} selected={material === DEFAULT_PIPE_CLIP_STATE.material}>
+                  {materialLabels[material]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div class="aw-pipe-strain-check" data-strain-check role="status" aria-live="polite">
+            <strong data-strain-state>{text.materialReady}</strong>
+            <span>{text.allowableStrain}: <span data-output="allowableStrain">{format(initial.allowableStrain * 100, 1)}%</span></span>
+            <span>{text.youngsModulus}: <span data-output="youngsModulusGPa">{format(MATERIAL_PRESETS[DEFAULT_PIPE_CLIP_STATE.material].youngsModulusGPa, 2)}</span> GPa</span>
+            <span data-material-tip>{MATERIAL_PRESETS[DEFAULT_PIPE_CLIP_STATE.material].printTips[locale]}</span>
+          </div>
+        </section>
+
+        <script>
+          import '../../scripts/pipe-clip-calculator';
+        </script>
+
+        <section class="box aw-card aw-tool-parameter-card aw-pipe-mount-card" aria-labelledby="pipe-geometry-heading">
+          <h2 class="title is-4" id="pipe-geometry-heading">{text.geometry}</h2>
+          <label class="aw-tool-control-label" for="pipe-width">{text.clipWidth} · <span data-unit-label>{text.mm}</span></label>
+          <div class="aw-pipe-range-control">
+            <input id="pipe-width" data-input="widthMm" type="range" min="6" max="60" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.widthMm} />
+            <input data-input="widthNumber" type="number" min="6" max="60" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.widthMm} aria-label={text.clipWidth} />
+          </div>
+
+          <fieldset class="aw-pipe-fieldset aw-pipe-mount-selector">
+            <legend class="aw-tool-control-label">{text.mountSelector}</legend>
+            <div class="aw-tool-profile-card-grid aw-pipe-mount-grid" role="radiogroup" aria-label={text.mountSelector}>
+              {mountTypes.map(({ type, label, icon }) => (
+                <button
+                  type="button"
+                  class="aw-tool-profile-choice aw-pipe-mount-choice"
+                  data-mount-type={type}
+                  aria-pressed={type === DEFAULT_PIPE_CLIP_STATE.mountType ? 'true' : 'false'}
+                >
+                  <svg viewBox="0 0 64 76" width="44" height="52" aria-hidden="true" set:html={icon} />
+                  <strong>{label}</strong>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset class="aw-pipe-mount-parameters" data-mount-parameters="bottom_block">
+            <legend class="aw-tool-control-label">{text.mountBottomBlock}</legend>
+            <div class="aw-pipe-mount-input-grid">
+              <label>{text.blockHeight} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="blockHeightMm" data-dimension-input data-min-mm="6" data-max-mm="40" data-step-mm="0.5" min="6" max="40" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.blockHeightMm} /></label>
+              <label>{text.blockWidth} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="blockWidthMm" data-dimension-input data-min-mm="10" data-max-mm="40" data-step-mm="0.5" min="10" max="40" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.blockWidthMm} /></label>
+              <label>{text.screwHoleDia} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="screwHoleDiaMm" data-dimension-input data-min-mm="2.5" data-max-mm="8.5" data-step-mm="0.1" min="2.5" max="8.5" step="0.1" value={DEFAULT_PIPE_CLIP_STATE.screwHoleDiaMm} /></label>
+            </div>
+            <label class="aw-pipe-mount-checkbox"><input type="checkbox" data-mount-input="counterboreEnabled" checked={DEFAULT_PIPE_CLIP_STATE.counterboreEnabled} />{text.counterbore}</label>
+            <div class="aw-pipe-mount-input-grid" data-counterbore-options hidden={!DEFAULT_PIPE_CLIP_STATE.counterboreEnabled}>
+              <label>{text.counterboreDia} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="counterboreDiaMm" data-dimension-input data-min-mm="4.5" data-max-mm="22" data-step-mm="0.1" min="4.5" max="22" step="0.1" value={DEFAULT_PIPE_CLIP_STATE.counterboreDiaMm} /></label>
+              <label>{text.counterboreDepth} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="counterboreDepthMm" data-dimension-input data-min-mm="1" data-max-mm="10" data-step-mm="0.1" min="1" max="10" step="0.1" value={DEFAULT_PIPE_CLIP_STATE.counterboreDepthMm} /></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="aw-pipe-mount-parameters" data-mount-parameters="side_flanges" hidden>
+            <legend class="aw-tool-control-label">{text.mountSideFlanges}</legend>
+            <div class="aw-pipe-mount-input-grid">
+              <label>{text.flangeExtension} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="flangeExtensionMm" data-dimension-input data-min-mm="8" data-max-mm="40" data-step-mm="0.5" min="8" max="40" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.flangeExtensionMm} /></label>
+              <label>{text.flangeThickness} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="flangeThicknessMm" data-dimension-input data-min-mm="6" data-max-mm="30" data-step-mm="0.5" min="6" max="30" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.flangeThicknessMm} /></label>
+              <label>{text.flangeHoleDia} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="flangeHoleDiaMm" data-dimension-input data-min-mm="3.2" data-max-mm="8.5" data-step-mm="0.1" min="3.2" max="8.5" step="0.1" value={DEFAULT_PIPE_CLIP_STATE.flangeHoleDiaMm} /></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="aw-pipe-mount-parameters" data-mount-parameters="extrusion_2020" hidden>
+            <legend class="aw-tool-control-label">{text.mountExtrusion}</legend>
+            <div class="aw-pipe-mount-input-grid">
+              <label>{text.profileSize}<select data-mount-input="profileSize"><option value="20">20 × 20</option><option value="30">30 × 30</option><option value="40">40 × 40</option></select></label>
+              <label>{text.extrusionBoltDia}<select data-mount-input="extrusionBoltDiaMm"><option value="4.2">M4 · Ø 4.2</option><option value="5.2">M5 · Ø 5.2</option></select></label>
+            </div>
+            <p class="aw-pipe-mount-note">{text.slotBoss}: <span data-mount-derived="slotBossWidthMm">{format(DEFAULT_PIPE_CLIP_STATE.slotBossWidthMm, 1)}</span> <span data-unit-label>{text.mm}</span> · {text.chamferedBoss}</p>
+          </fieldset>
+
+          <fieldset class="aw-pipe-mount-parameters" data-mount-parameters="ikea_skadis" hidden>
+            <legend class="aw-tool-control-label">{text.mountSkadis}</legend>
+            <div class="aw-pipe-mount-input-grid">
+              <label>{text.skadisBoardGap} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="skadisBoardGapMm" data-dimension-input data-min-mm="5.4" data-max-mm="12" data-step-mm="0.1" min="5.4" max="12" step="0.1" value={DEFAULT_PIPE_CLIP_STATE.skadisBoardGapMm} /></label>
+              <label>{text.skadisHookHeight} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="skadisHookHeightMm" data-dimension-input data-min-mm="6" data-max-mm="25" data-step-mm="0.5" min="6" max="25" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.skadisHookHeightMm} /></label>
+              <label>{text.skadisNeckWidth} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="skadisNeckWidthMm" data-dimension-input data-min-mm="4.5" data-max-mm="12" data-step-mm="0.1" min="4.5" max="12" step="0.1" value={DEFAULT_PIPE_CLIP_STATE.skadisNeckWidthMm} /></label>
+            </div>
+            <p class="aw-pipe-mount-note">{text.skadisPetgTip}</p>
+          </fieldset>
+
+          <fieldset class="aw-pipe-mount-parameters" data-mount-parameters="edge_clamp" hidden>
+            <legend class="aw-tool-control-label">{text.mountEdgeClamp}</legend>
+            <div class="aw-pipe-mount-input-grid">
+              <label>{text.boardThickness} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="boardThicknessMm" data-dimension-input data-min-mm="8" data-max-mm="30" data-step-mm="0.5" min="8" max="30" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.boardThicknessMm} /></label>
+              <label>{text.clampWallThickness} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="clampWallThicknessMm" data-dimension-input data-min-mm="2" data-max-mm="8" data-step-mm="0.5" min="2" max="8" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.clampWallThicknessMm} /></label>
+              <label>{text.clampDepth} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="clampDepthMm" data-dimension-input data-min-mm="12" data-max-mm="40" data-step-mm="0.5" min="12" max="40" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.clampDepthMm} /></label>
+              <label>{text.setScrewHoleDia}<select data-mount-input="setScrewHoleDiaMm"><option value="0">{text.noSetScrew}</option><option value="3.2">Ø 3.2 {text.mm}</option><option value="4.2">Ø 4.2 {text.mm}</option></select></label>
+            </div>
+            <p class="aw-pipe-mount-note">{text.boardClearance}: <span data-mount-derived="boardClearanceMm">0.2</span> <span data-unit-label>{text.mm}</span></p>
+          </fieldset>
+
+          <fieldset class="aw-pipe-mount-parameters" data-mount-parameters="zip_tie" hidden>
+            <legend class="aw-tool-control-label">{text.mountZipTie}</legend>
+            <div class="aw-pipe-mount-input-grid">
+              <label>{text.zipTieStrapWidth} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="zipTieStrapWidthMm" data-dimension-input data-min-mm="3.5" data-max-mm="10" data-step-mm="0.1" min="3.5" max="10" step="0.1" value={DEFAULT_PIPE_CLIP_STATE.zipTieStrapWidthMm} /></label>
+              <label>{text.zipTieThickness} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="zipTieThicknessMm" data-dimension-input data-min-mm="1.5" data-max-mm="3.5" data-step-mm="0.1" min="1.5" max="3.5" step="0.1" value={DEFAULT_PIPE_CLIP_STATE.zipTieThicknessMm} /></label>
+            </div>
+            <p class="aw-pipe-mount-note">{text.zipTieTunnel}: <span data-mount-derived="zipTieTunnelWidthMm">{format(initial.zipTieTunnelWidthMm, 1)}</span> × <span data-mount-derived="zipTieThicknessMm">{format(initial.zipTieThicknessMm, 1)}</span> <span data-unit-label>{text.mm}</span></p>
+          </fieldset>
+
+          <fieldset class="aw-pipe-mount-parameters" data-mount-parameters="vhb_flat" hidden>
+            <legend class="aw-tool-control-label">{text.mountVhb}</legend>
+            <div class="aw-pipe-mount-input-grid">
+              <label>{text.vhbWidthFactor}<input type="number" data-mount-input="vhbWidthFactor" data-min-mm="1.2" data-max-mm="2.5" data-step-mm="0.05" min="1.2" max="2.5" step="0.05" value={DEFAULT_PIPE_CLIP_STATE.vhbWidthFactor} /></label>
+              <label>{text.vhbBaseThickness} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="vhbBaseThicknessMm" data-dimension-input data-min-mm="2.5" data-max-mm="8" data-step-mm="0.5" min="2.5" max="8" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.vhbBaseThicknessMm} /></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="aw-pipe-mount-parameters" data-mount-parameters="magnet_pocket" hidden>
+            <legend class="aw-tool-control-label">{text.mountMagnet}</legend>
+            <div class="aw-pipe-mount-input-grid">
+              <label>{text.magnetDia} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="magnetDiaMm" data-dimension-input data-min-mm="6" data-max-mm="25" data-step-mm="0.1" min="6" max="25" step="0.1" value={DEFAULT_PIPE_CLIP_STATE.magnetDiaMm} /></label>
+              <label>{text.magnetHeight} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="magnetHeightMm" data-dimension-input data-min-mm="2" data-max-mm="8" data-step-mm="0.1" min="2" max="8" step="0.1" value={DEFAULT_PIPE_CLIP_STATE.magnetHeightMm} /></label>
+              <label>{text.magnetWallMin} · <span data-unit-label>{text.mm}</span><input type="number" data-mount-input="magnetWallMinMm" data-dimension-input data-min-mm="2" data-max-mm="8" data-step-mm="0.1" min="2" max="8" step="0.1" value={DEFAULT_PIPE_CLIP_STATE.magnetWallMinMm} /></label>
+            </div>
+            <p class="aw-pipe-mount-note">{text.magnetPocket}: Ø <span data-mount-derived="magnetPocketDiameterMm">{format(initial.magnetPocketDiameterMm, 1)}</span> <span data-unit-label>{text.mm}</span> · {text.magnetFloor}: <span data-mount-derived="magnetWallMinMm">{format(initial.magnetWallMinMm, 1)}</span> <span data-unit-label>{text.mm}</span></p>
+          </fieldset>
+        </section>
+      </aside>
+
+      <div class="aw-pipe-clip-main">
+        <section class="box aw-card aw-pipe-viewport-card" aria-labelledby="pipe-viewport-heading">
+          <div class="aw-pipe-viewport-heading">
+            <div>
+              <h2 class="title is-4" id="pipe-viewport-heading">{text.viewportTitle}</h2>
+              <p>{text.viewportDescription}</p>
+            </div>
+            <div class="aw-pipe-viewcube" role="group" aria-label={text.viewCube}>
+              <button type="button" data-view="iso" aria-label={text.cameraIso}>{text.cameraIso}</button>
+              <button type="button" data-view="top" aria-label={text.cameraTop}>{text.cameraTop}</button>
+              <button type="button" data-view="front" aria-label={text.cameraFront}>{text.cameraFront}</button>
+              <button type="button" data-view="right" aria-label={text.cameraRight}>{text.cameraRight}</button>
+              <button type="button" data-reset-view>{text.cameraReset}</button>
+            </div>
+          </div>
+          <div class="aw-pipe-canvas-wrap">
+            <canvas data-cad-canvas aria-label={text.viewportDescription}></canvas>
+            <svg class="aw-pipe-axis-gizmo" viewBox="0 0 72 72" role="img" aria-label={text.axisGizmo}>
+              <path class="aw-pipe-axis-x" d="M14 56h32m-6-5 6 5-6 5" />
+              <path class="aw-pipe-axis-y" d="m14 56 22-22m-8 1 8-1-1 8" />
+              <path class="aw-pipe-axis-z" d="M14 56V20m-5 6 5-6 5 6" />
+              <text x="49" y="60">X</text><text x="39" y="31">Y</text><text x="11" y="16">Z</text>
+            </svg>
+            <span class="aw-pipe-canvas-error" data-canvas-error hidden></span>
+            <span class="aw-pipe-canvas-status" data-preview-status role="status" aria-live="polite" hidden></span>
+          </div>
+          <div class="aw-pipe-status" data-status role="status" aria-live="polite">
+            <span class="aw-pipe-status-dot" data-status-dot></span>
+            <span data-status-text>{text.statusReady} · {text.oneSolid} · Ø {format(initial.diameterMm)} {text.mm} · {text.iso}</span>
+          </div>
+          <div class="aw-pipe-export-row">
+            <button type="button" class="button is-primary aw-pipe-export-primary" data-export="step" disabled={!initial.withinStrainLimit}>
+              {text.generateStep}
+            </button>
+            <button type="button" class="button aw-pipe-export-secondary" data-export="stl" disabled={!initial.withinStrainLimit}>
+              {text.downloadStl}
+            </button>
+          </div>
+          <p class="aw-pipe-export-units">{text.exportUnits}</p>
+          <div class="aw-pipe-preview-options">
+            <label class="checkbox aw-pipe-reference-toggle">
+              <input type="checkbox" data-input="referencePipe" checked={DEFAULT_PIPE_CLIP_STATE.referencePipe} />
+              {text.referencePipe}
+            </label>
+            <button type="button" class="button aw-pipe-copy-link" data-copy-url>{text.copy}</button>
+            <span data-copy-feedback aria-live="polite"></span>
+          </div>
+        </section>
+
+        <section class="box aw-card aw-pipe-summary" aria-labelledby="pipe-summary-heading">
+          <div class="aw-pipe-summary-heading">
+            <h2 class="title is-4" id="pipe-summary-heading">{text.summary}</h2>
+          </div>
+          <dl class="aw-pipe-summary-grid">
+            <div><dt>{text.innerDiameter}</dt><dd><span data-output="innerDiameterMm">{format(initial.innerDiameterMm)}</span> <span data-unit-label>{text.mm}</span></dd></div>
+            <div><dt>{text.clipOuterDiameter}</dt><dd><span data-output="outerDiameterMm">{format(initial.outerDiameterMm)}</span> <span data-unit-label>{text.mm}</span></dd></div>
+            <div><dt>{text.wrapAngle}</dt><dd><span data-output="wrapAngleDeg">{initial.wrapAngleDeg}°</span></dd></div>
+            <div><dt>{text.wallThickness}</dt><dd><span data-output="wallThicknessMm">{format(initial.wallThicknessMm)}</span> <span data-unit-label>{text.mm}</span></dd></div>
+            <div><dt>{text.leadIn}</dt><dd><span data-output="leadInMm">{format(initial.leadInMm)}</span> <span data-unit-label>{text.mm}</span></dd></div>
+            <div><dt>{text.leadInRadius}</dt><dd><span data-output="leadInRadiusMm">{format(initial.leadInRadiusMm, 2)}</span> <span data-unit-label>{text.mm}</span></dd></div>
+            <div><dt>{text.mouthGap}</dt><dd><span data-output="mouthGapWidthMm">{format(initial.mouthGapWidthMm)}</span> <span data-unit-label>{text.mm}</span></dd></div>
+            <div><dt>{text.snapDeflection}</dt><dd><span data-output="snapDeflectionMm">{format(initial.snapDeflectionMm, 2)}</span> <span data-unit-label>{text.mm}</span></dd></div>
+            <div><dt>{text.estimatedStrain}</dt><dd><span data-output="estimatedStrain">{format(initial.estimatedStrain * 100, 2)}</span>% / <span data-output="strainRatio">{format(initial.strainRatio * 100, 0)}</span>% {text.epsilon}</dd></div>
+            <div><dt>{text.mountType}</dt><dd data-output="mountType">{text.mountBottomBlock}</dd></div>
+            <div><dt>{text.mountFeature}</dt><dd data-output="mountFeature">{initialMountFeature}</dd></div>
+            <div><dt>{text.mountJunctionFillet}</dt><dd>R<span data-output="mountingJunctionRadiusMm">{format(initial.mountingJunctionRadiusMm, 1)}</span> <span data-unit-label>{text.mm}</span></dd></div>
+            <div><dt>{text.recommendedPerimeters}</dt><dd><span data-output="recommendedPerimeters">{initial.recommendedPerimeters}</span></dd></div>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>

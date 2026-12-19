@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2350 2500" width="2350" height="2500">
+  <defs>
+    
+    <linearGradient id="plateBaseGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1e2126" />
+      <stop offset="55%" stop-color="#272b31" />
+      <stop offset="100%" stop-color="#2d3138" />
+    </linearGradient>
+
+    
+    <radialGradient id="icoGlow" cx="84%" cy="18%" r="58%">
+      <stop offset="0%" stop-color="#009393" stop-opacity="0.30" />
+      <stop offset="45%" stop-color="#006666" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#1e2126" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <pattern id="gridMinor" width="100" height="100" patternUnits="userSpaceOnUse">
+      <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.065" />
+    </pattern>
+
+    
+    <pattern id="gridMajor" width="500" height="500" patternUnits="userSpaceOnUse">
+      <rect width="500" height="500" fill="url(#gridMinor)" />
+      <path d="M 500 0 L 0 0 0 500" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-opacity="0.19" />
+    </pattern>
+
+    
+    <mask id="eyeMaskLeft">
+      <rect x="-150" y="-150" width="300" height="300" fill="#ffffff" />
+      <circle cx="-26" cy="-28" r="19" fill="#000000" />
+    </mask>
+    <mask id="eyeMaskRight">
+      <rect x="-150" y="-150" width="300" height="300" fill="#ffffff" />
+      <circle cx="26" cy="-28" r="19" fill="#000000" />
+    </mask>
+  </defs>
+
+  
+  <g id="plate-outline">
+    <path d="
+      M 60,0
+      L 2290,0 Q 2350,0 2350,60
+      L 2350,2290 Q 2350,2350 2290,2350
+      L 1790,2350 L 1680,2475 Q 1660,2495 1630,2495
+      L 720,2495 Q 690,2495 670,2475
+      L 560,2350 L 60,2350 Q 0,2350 0,2290
+      L 0,60 Q 0,0 60,0 Z" fill="url(#plateBaseGrad)" stroke="#141619" stroke-width="10" />
+
+    
+    <path d="
+      M 60,0
+      L 2290,0 Q 2350,0 2350,60
+      L 2350,2290 Q 2350,2350 2290,2350
+      L 1790,2350 L 1680,2475 Q 1660,2495 1630,2495
+      L 720,2495 Q 690,2495 670,2475
+      L 560,2350 L 60,2350 Q 0,2350 0,2290
+      L 0,60 Q 0,0 60,0 Z" fill="url(#icoGlow)" />
+
+    
+    <circle cx="800" cy="2428" r="24" fill="#121417" stroke="#009393" stroke-opacity="0.55" stroke-width="4" />
+
+    
+    <rect x="75" y="75" width="2200" height="2200" rx="18" ry="18" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="4" />
+  </g>
+
+  
+  <g id="grid-layer" transform="translate(75, 75)">
+    <rect x="0" y="0" width="2200" height="2200" fill="url(#gridMajor)" />
+  </g>
+
+  
+  <g id="center-branding" transform="translate(1175, 1130)">
+    
+    <g transform="scale(5.6)" opacity="0.13">
+      
+      <circle cx="-30" cy="-16" r="28" fill="#009393" mask="url(#eyeMaskLeft)" />
+      
+      <circle cx="30" cy="-16" r="28" fill="#009393" mask="url(#eyeMaskRight)" />
+      
+      <polygon points="-68,-64 0,-42 68,-64 34,-20 0,-32 -34,-20" fill="#009393" />
+      
+      <polygon points="-155,-12 -64,-12 0,56 64,-12 155,-12 134,12 76,12 0,94 -76,12 -134,12" fill="#009393" />
+      
+      <polygon points="-124,24 -58,24 -38,44 -104,44" fill="#009393" />
+      <polygon points="124,24 58,24 38,44 104,44" fill="#009393" />
+      
+      <polygon points="-92,54 -42,54 -24,72 -74,72" fill="#009393" />
+      <polygon points="92,54 42,54 24,72 74,72" fill="#009393" />
+    </g>
+
+    
+    <text x="0" y="645" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="94" font-weight="800" letter-spacing="16" fill="#ffffff" fill-opacity="0.16">
+      3D TWEETS
+    </text>
+    <text x="0" y="705" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="500" letter-spacing="3" fill="#ffffff" fill-opacity="0.14">
+      3D design. Custom print. Smart solutions.
+    </text>
+  </g>
+
+  
+  <g id="center-crosshair" stroke="#009393" stroke-width="5" stroke-opacity="0.80">
+    <line x1="1135" y1="1175" x2="1215" y2="1175" />
+    <line x1="1175" y1="1135" x2="1175" y2="1215" />
+  </g>
+
+  
+  <g id="axis-labels" font-family="Arial, Helvetica, sans-serif" font-size="36" font-weight="600" fill="#ffffff" fill-opacity="0.38">
+    <text x="108" y="2248">0</text>
+    <text x="575" y="2248" text-anchor="middle">50</text>
+    <text x="1075" y="2248" text-anchor="middle">100</text>
+    <text x="1575" y="2248" text-anchor="middle">150</text>
+    <text x="2075" y="2248" text-anchor="middle">200</text>
+    <text x="2245" y="2248" text-anchor="end">220 mm</text>
+
+    <text x="108" y="1788">50</text>
+    <text x="108" y="1288">100</text>
+    <text x="108" y="788">150</text>
+    <text x="108" y="288">200</text>
+  </g>
+
+  
+  <g id="front-tab-branding" transform="translate(1175, 2428)">
+    
+    <text x="-8" y="26" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="76" font-weight="700" letter-spacing="2" fill="#f3f4f6">
+      Tweet <tspan fill="#009393">:</tspan>
+    </text>
+    
+    <rect x="16" y="-42" width="106" height="82" rx="10" fill="#009393" />
+    <text x="69" y="26" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="900" fill="#ffffff">
+      1
+    </text>
+  </g>
+
+  
+  <g id="corner-spec" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="600" letter-spacing="2" fill="#ffffff" fill-opacity="0.34" text-anchor="end">
+    <text x="2245" y="135">3DTWEETS.COM • ENDER 3 PRO / 235 × 235 MM</text>
+  </g>
+</svg>
