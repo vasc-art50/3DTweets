@@ -3,10 +3,16 @@ import { site } from '../data/site';
 import { getLocale, localeUrl } from '../i18n/utils';
 import { ui } from '../i18n/ui';
 import ContactLink from './ContactLink.astro';
+import { version } from '../../package.json';
 
-const year = new Date().getFullYear();
+const buildDate = new Date();
+const year = buildDate.getFullYear();
 const locale = getLocale(Astro.currentLocale);
 const text = ui[locale];
+const formattedBuildDate = locale === 'cs'
+  ? new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium' }).format(buildDate)
+  : buildDate.toISOString().slice(0, 10);
+const buildLabel = `${text.footerBuildLabel}: v${version}, ${formattedBuildDate}`;
 ---
 
 <footer class="footer aw-footer">
@@ -44,6 +50,6 @@ const text = ui[locale];
 
     <hr />
 
-    <p class="is-size-7">© {year} {site.name}. {text.footerCredit}</p>
+    <p class="is-size-7">© {year} {site.name}. {text.footerCredit}{locale === 'cs' ? '.' : ''}{' '}<span class="aw-footer-meta" title={buildLabel} aria-label={buildLabel}>· v{version} (build {formattedBuildDate})</span></p>
   </div>
 </footer>

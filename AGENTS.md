@@ -51,6 +51,7 @@
 
 ## Documentation
 
+- VS Code Copilot instructions: [`.github/copilot-instructions.md`](.github/copilot-instructions.md).
 - Full docs: https://docs.astro.build
 - Consult guides before related tasks:
   - [Adding pages, dynamic routes, or middleware](https://docs.astro.build/en/guides/routing/)

@@ -1,0 +1,12 @@
+{
+  "bootstrap-sha": "fc0352b5e79d6fa8db4c568d616eaddd9c07de07",
+  "include-component-in-tag": false,
+  "bump-minor-pre-major": false,
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "3dtweets",
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}

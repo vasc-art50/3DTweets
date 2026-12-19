@@ -89,6 +89,7 @@ const slides = await Promise.all(
 
 {
   slides.length > 0 && (
+    <>
     <div
       class="model-gallery mb-6"
       data-model-gallery
@@ -114,6 +115,10 @@ const slides = await Promise.all(
           height={slides[0].fullHeight}
           alt={slides[0].alt}
           data-gallery-image
+          data-lightbox-trigger
+          role="button"
+          tabindex="0"
+          aria-label={text.openLightbox}
           loading="eager"
           decoding="async"
         />
@@ -181,15 +186,44 @@ const slides = await Promise.all(
         </div>
       )}
     </div>
+    <dialog class="aw-lightbox" data-lightbox-dialog aria-label={text.lightbox}>
+      <div class="aw-lightbox__badge" aria-hidden="true">3D TWEETS</div>
+      <button class="aw-lightbox__close" type="button" data-lightbox-close aria-label={text.closeLightbox} autofocus>
+        <span aria-hidden="true">×</span>
+      </button>
+      {slides.length > 1 && (
+        <button class="aw-lightbox__previous" type="button" data-lightbox-prev aria-label={text.previousPhoto}>
+          <span aria-hidden="true">‹</span>
+        </button>
+      )}
+      <img
+        class="aw-lightbox__image"
+        data-lightbox-image
+        src={slides[0].fullSrc}
+        width={slides[0].fullWidth}
+        height={slides[0].fullHeight}
+        alt={slides[0].alt}
+        decoding="async"
+      />
+      {slides.length > 1 && (
+        <>
+          <button class="aw-lightbox__next" type="button" data-lightbox-next aria-label={text.nextPhoto}>
+            <span aria-hidden="true">›</span>
+          </button>
+          <div class="aw-lightbox__counter" data-lightbox-counter aria-live="polite">1 / {slides.length}</div>
+        </>
+      )}
+    </dialog>
+    </>
   )
 }
 
 <script is:inline>
   (() => {
-    if (document.documentElement.dataset.modelGalleryInitialized) return;
-    document.documentElement.dataset.modelGalleryInitialized = 'true';
+    if (window.modelGalleryInitialized) return;
+    window.modelGalleryInitialized = true;
 
-    const showSlide = (gallery, index) => {
+    const showSlide = (gallery, index, scrollThumbnail = true) => {
       const thumbnails = Array.from(gallery.querySelectorAll('[data-gallery-thumb]'));
       if (thumbnails.length < 2) return;
 
@@ -212,7 +246,9 @@ const slides = await Promise.all(
         item.setAttribute('aria-pressed', String(itemIndex === activeIndex));
       });
 
-      thumbnail.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      if (scrollThumbnail) {
+        thumbnail.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      }
     };
 
     document.addEventListener('click', (event) => {
@@ -243,6 +279,99 @@ const slides = await Promise.all(
       event.preventDefault();
       const currentIndex = Number(gallery.dataset.activeIndex ?? 0);
       showSlide(gallery, currentIndex + (event.key === 'ArrowRight' ? 1 : -1));
+    });
+
+    const openers = new WeakMap();
+
+    const showLightboxSlide = (dialog, index) => {
+      const gallery = dialog.previousElementSibling;
+      const thumbnails = Array.from(gallery.querySelectorAll('[data-gallery-thumb]'));
+      const image = dialog.querySelector('[data-lightbox-image]');
+      const counter = dialog.querySelector('[data-lightbox-counter]');
+      if (thumbnails.length === 0) {
+        const source = gallery.querySelector('[data-gallery-image]');
+        image.src = source.src;
+        image.alt = source.alt;
+        image.width = Number(source.getAttribute('width'));
+        image.height = Number(source.getAttribute('height'));
+        return;
+      }
+
+      const activeIndex = ((index % thumbnails.length) + thumbnails.length) % thumbnails.length;
+      const thumbnail = thumbnails[activeIndex];
+      image.src = thumbnail.dataset.fullSrc;
+      image.alt = thumbnail.dataset.fullAlt;
+      image.width = Number(thumbnail.dataset.fullWidth);
+      image.height = Number(thumbnail.dataset.fullHeight);
+      dialog.dataset.lightboxIndex = String(activeIndex);
+      counter.textContent = `${activeIndex + 1} / ${thumbnails.length}`;
+      if (gallery.dataset.activeIndex !== String(activeIndex)) {
+        showSlide(gallery, activeIndex, false);
+      }
+    };
+
+    const openLightbox = (trigger) => {
+      const gallery = trigger.closest('[data-model-gallery]');
+      const dialog = gallery.nextElementSibling;
+      const thumbnails = Array.from(gallery.querySelectorAll('[data-gallery-thumb]'));
+      const activeIndex = Math.max(0, thumbnails.findIndex((item) => item.getAttribute('aria-pressed') === 'true'));
+      showLightboxSlide(dialog, activeIndex);
+      openers.set(dialog, trigger);
+      dialog.showModal();
+      document.body.classList.add('aw-lightbox-open');
+    };
+
+    document.addEventListener('click', (event) => {
+      if (!(event.target instanceof Element)) return;
+      const trigger = event.target.closest('[data-lightbox-trigger]');
+      if (trigger) {
+        openLightbox(trigger);
+        return;
+      }
+
+      const dialog = event.target.closest('[data-lightbox-dialog][open]');
+      if (!dialog) return;
+      if (event.target === dialog || event.target.closest('[data-lightbox-close], [data-lightbox-counter]')) {
+        dialog.close();
+      } else if (event.target.closest('[data-lightbox-prev], [data-lightbox-next]')) {
+        const direction = event.target.closest('[data-lightbox-next]') ? 1 : -1;
+        showLightboxSlide(dialog, Number(dialog.dataset.lightboxIndex) + direction);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (!(event.target instanceof Element)) return;
+      const trigger = event.target.closest('[data-lightbox-trigger]');
+      if (trigger && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        openLightbox(trigger);
+        return;
+      }
+
+      const dialog = event.target.closest('[data-lightbox-dialog][open]');
+      if (!dialog || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      showLightboxSlide(dialog, Number(dialog.dataset.lightboxIndex ?? 0) + (event.key === 'ArrowRight' ? 1 : -1));
+    });
+
+    document.addEventListener('close', (event) => {
+      const dialog = event.target;
+      if (!(dialog instanceof HTMLDialogElement) || !dialog.matches('[data-lightbox-dialog]')) return;
+      if (dialog.open) return;
+      if (!document.querySelector('[data-lightbox-dialog][open]')) {
+        document.body.classList.remove('aw-lightbox-open');
+        const opener = openers.get(dialog);
+        if (opener?.isConnected) opener.focus();
+      }
+      openers.delete(dialog);
+    }, true);
+
+    document.addEventListener('astro:before-swap', () => {
+      document.querySelectorAll('[data-lightbox-dialog][open]').forEach((dialog) => {
+        openers.delete(dialog);
+        dialog.close();
+      });
+      document.body.classList.remove('aw-lightbox-open');
     });
   })();
 </script>
