@@ -163,6 +163,18 @@ change without reproducing your whole session.
   run the checks themselves. Respond to review feedback on the same PR.
 - Once approved, the maintainer merges — a squash merge keeps `main` history clean.
 
+## Release automation
+
+Release Please uses `GITHUB_TOKEN` to create release pull requests on pushes to
+`main`. A repository administrator must enable **Settings → Actions → General →
+Workflow permissions → Allow GitHub Actions to create and approve pull
+requests**, then save. The workflow's `contents: write` and
+`pull-requests: write` permissions alone do not enable this setting. If it is
+unavailable, check the organization or enterprise Actions policy.
+
+After enabling it, re-run the failed Release Please job from the Actions tab
+and confirm that it creates or updates the release pull request.
+
 ## Reporting Security Issues
 
 Report vulnerabilities privately — see `SECURITY.md`. Do not open a public
