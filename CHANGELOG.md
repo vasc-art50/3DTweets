@@ -31,6 +31,13 @@ per-workflow `GITHUB_RUN_NUMBER`, which the site does not currently display.
 
 - Corrected broken image references in the bilingual TweetONE 2-hour print article and normalized soap-dish post author metadata to the registered Václav profile.
 
+## [1.2.0](https://github.com/vasc-art50/3DTweets/compare/v1.1.0...v1.2.0) (2026-12-20)
+
+
+### Features
+
+* enhance lightbox functionality and styling for articles and images ([a5e4499](https://github.com/vasc-art50/3DTweets/commit/a5e449905eb9f831e7442882506633bac7d8785f))
+
 ## [1.1.0](https://github.com/vasc-art50/3DTweets/compare/v1.0.0...v1.1.0) (2026-12-19)
 
 
