@@ -16,6 +16,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const text = ui[locale].pipeClip;
+const cad = ui[locale].cad;
 const initial = calculatePipeClip(DEFAULT_PIPE_CLIP_STATE);
 const format = (value: number, digits = 1) =>
   new Intl.NumberFormat(locale === 'cs' ? 'cs-CZ' : 'en', {
@@ -32,53 +33,79 @@ const materialLabels: Record<PipeClipMaterial, string> = {
   PP: text.materialPP,
   TPU: text.materialTPU,
 };
+const dockPositions = [
+  { position: 'right', label: cad.dockRight, icon: '<rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4z" fill="currentColor" stroke="none" />' },
+  { position: 'bottom', label: cad.dockBottom, icon: '<rect x="3" y="4" width="18" height="16" rx="2" /><path d="M4 14h16v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" fill="currentColor" stroke="none" />' },
+];
+type CubeVector = [number, number, number];
+const cubeFaces: { view: string; label: string; title: string; normal: CubeVector; right: CubeVector; down: CubeVector }[] = [
+  { view: 'front', label: text.cameraFront, title: cad.viewFront, normal: [0, -1, 0], right: [-1, 0, 0], down: [0, 0, -1] },
+  { view: 'back', label: text.cameraBack, title: cad.viewBack, normal: [0, 1, 0], right: [1, 0, 0], down: [0, 0, -1] },
+  { view: 'right', label: text.cameraRight, title: cad.viewRight, normal: [1, 0, 0], right: [0, -1, 0], down: [0, 0, -1] },
+  { view: 'left', label: text.cameraLeft, title: cad.viewLeft, normal: [-1, 0, 0], right: [0, 1, 0], down: [0, 0, -1] },
+  { view: 'top', label: text.cameraTop, title: cad.viewTop, normal: [0, 0, 1], right: [1, 0, 0], down: [0, 1, 0] },
+  { view: 'bottom', label: text.cameraBottom, title: cad.viewBottom, normal: [0, 0, -1], right: [1, 0, 0], down: [0, -1, 0] },
+];
+const cubeHotspots = [
+  { name: 'north', x: 0, y: -1 }, { name: 'east', x: 1, y: 0 },
+  { name: 'south', x: 0, y: 1 }, { name: 'west', x: -1, y: 0 },
+  { name: 'northwest', x: -1, y: -1 }, { name: 'northeast', x: 1, y: -1 },
+  { name: 'southeast', x: 1, y: 1 }, { name: 'southwest', x: -1, y: 1 },
+];
+const cubeVector = (normal: CubeVector, right: CubeVector, down: CubeVector, x: number, y: number) =>
+  normal.map((value, index) => value + x * right[index]! + y * down[index]!);
+const cubeVectorLabel = (vector: number[]) => [
+  vector[0] && (vector[0] > 0 ? cad.viewRight : cad.viewLeft),
+  vector[1] && (vector[1] > 0 ? cad.viewBack : cad.viewFront),
+  vector[2] && (vector[2] > 0 ? cad.viewTop : cad.viewBottom),
+].filter(Boolean).join(' · ');
 const mountTypes: { type: MountType; label: string; icon: string }[] = [
   {
     type: 'bottom_block',
     label: text.mountBottomBlock,
-    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M26 48h12v13H26z" fill="var(--aw-accent-soft)" stroke="var(--aw-accent)" stroke-width="2"/><circle cx="32" cy="55" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    icon: '<path d="M12 25h8v5h-8z"/><circle cx="16" cy="27.5" r="1" class="aw-cad-mount-detail"/>',
   },
   {
     type: 'side_flanges',
     label: text.mountSideFlanges,
-    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M16 33h9m14 0h9" stroke="var(--aw-accent)" stroke-width="5" stroke-linecap="round"/><circle cx="18" cy="33" r="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="46" cy="33" r="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+    icon: '<path d="M2 19h8v4H2zm20 0h8v4h-8z"/><path d="M5 21h2m18 0h2" class="aw-cad-mount-detail"/>',
   },
   {
     type: 'extrusion_2020',
     label: text.mountExtrusion,
-    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20 49h24v7H20zm8 7h8v8h-8z" fill="var(--aw-accent-soft)" stroke="var(--aw-accent)" stroke-width="2"/><circle cx="32" cy="52.5" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/>',
+    icon: '<path d="M9 25h14v2h-4v3h-6v-3H9z"/><circle cx="16" cy="26.5" r=".7" class="aw-cad-mount-detail"/>',
   },
   {
     type: 'ikea_skadis',
     label: text.mountSkadis,
-    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M43 32h7v19h-9m9-14h7" fill="none" stroke="var(--aw-accent)" stroke-width="3" stroke-linejoin="round"/>',
+    icon: '<path d="M25 14h4v11h-5v-2h3v-4h-2z"/>',
   },
   {
     type: 'edge_clamp',
     label: text.mountEdgeClamp,
-    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M42 30h10v22H40m12-17H43" fill="none" stroke="var(--aw-accent)" stroke-width="3" stroke-linejoin="round"/><circle cx="47" cy="38" r="1.4" fill="currentColor"/>',
+    icon: '<path d="M24 13h5v13h-6v-2h4v-8h-3z"/><circle cx="28" cy="19" r="1" class="aw-cad-mount-detail"/>',
   },
   {
     type: 'zip_tie',
     label: text.mountZipTie,
-    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M23 51h18v10H23z" fill="var(--aw-accent-soft)" stroke="var(--aw-accent)" stroke-width="2"/><rect x="27" y="54" width="10" height="4" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+    icon: '<rect x="10" y="25" width="12" height="5" rx="1"/><path d="M13 27.5h6" class="aw-cad-mount-detail"/>',
   },
   {
     type: 'vhb_flat',
     label: text.mountVhb,
-    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 52h34v7H15z" fill="var(--aw-accent-soft)" stroke="var(--aw-accent)" stroke-width="2"/><path d="M20 62h24" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2"/>',
+    icon: '<path d="M6 26h20v3H6z"/><path d="M8 31h16" class="aw-cad-mount-detail" stroke-dasharray="2 2"/>',
   },
   {
     type: 'magnet_pocket',
     label: text.mountMagnet,
-    icon: '<path d="M20 21a16 16 0 1 0 24 0" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 51h30v10H17z" fill="var(--aw-accent-soft)" stroke="var(--aw-accent)" stroke-width="2"/><path d="M27 51v5h10v-5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M28 58h8" stroke="currentColor" stroke-width="2"/>',
+    icon: '<path d="M8 25h16v5H8z"/><path d="M13 25v3h6v-3" class="aw-cad-mount-detail"/>',
   },
 ];
 const initialMountFeature = `Ø ${format(initial.mountingHoleDiameterMm ?? 0, 1)} ${text.mm}`;
 ---
 
 <section
-  class="section aw-tool-section aw-pipe-clip"
+  class="aw-cad-shell aw-pipe-clip"
   data-pipe-clip
   data-locale={locale}
   data-status-ready={text.statusReady}
@@ -90,8 +117,6 @@ const initialMountFeature = `Ø ${format(initial.mountingHoleDiameterMm ?? 0, 1)
   data-bed-texture-error={text.bedTextureUnavailable}
   data-preview-generating={text.previewGenerating}
   data-preview-error={text.previewError}
-  data-metric-quick-label={text.metricQuickSizes}
-  data-inch-quick-label={text.fractionalQuickSizes}
   data-material-ready={text.materialReady}
   data-material-warning={text.materialWarning}
   data-copy-success={text.copied}
@@ -104,94 +129,98 @@ const initialMountFeature = `Ø ${format(initial.mountingHoleDiameterMm ?? 0, 1)
   data-iso-format={text.iso}
   data-no-mounting-hole={text.noMountingHole}
 >
-  <div class="container">
-    <div class="aw-pipe-clip-layout">
-      <aside class="aw-tool-inputs aw-pipe-clip-sidebar" aria-label={text.controls}>
-        <section class="box aw-card aw-tool-parameter-card" aria-labelledby="pipe-parameters-heading">
-          <div class="aw-pipe-parameter-heading">
-            <h2 class="title is-4" id="pipe-parameters-heading">{text.tubeParameters}</h2>
-            <div class="aw-tool-segment aw-tool-unit-toggle aw-pipe-unit-toggle" role="radiogroup" aria-label={text.units}>
-              <button type="button" data-unit="mm" aria-pressed="true">{text.mm}</button>
-              <button type="button" data-unit="inch" aria-pressed="false">{text.inch}</button>
-            </div>
-          </div>
-          <label class="aw-tool-control-label" for="pipe-diameter">{text.outerDiameter} · <span data-unit-label>{text.mm}</span></label>
-          <div class="aw-pipe-diameter-control">
-            <input id="pipe-diameter" data-input="diameterMm" type="range" min="4" max="100" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.diameterMm} />
-            <input data-input="diameterNumber" type="number" min="4" max="100" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.diameterMm} aria-label={text.outerDiameter} />
-          </div>
-          <output class="aw-pipe-diameter-readout" data-diameter-readout hidden></output>
-          <div class="aw-tool-quick-presets">
-            <span class="aw-tool-subsection-label">{text.outerDiameter}</span>
-            <div class="aw-tool-quick-preset-list aw-pipe-quick-sizes" data-diameter-presets role="group" aria-label={text.metricQuickSizes}>
-              {METRIC_DIAMETER_PRESETS.map((diameter) => (
-                <button type="button" class="aw-tool-pill" data-diameter-preset={diameter} data-preset-unit="mm" aria-pressed={diameter === DEFAULT_PIPE_CLIP_STATE.diameterMm ? 'true' : 'false'}>
-                  {format(diameter, 0)}
-                </button>
-              ))}
-              {INCH_DIAMETER_PRESETS.map(({ diameterMm, label }) => (
-                <button type="button" class="aw-tool-pill" data-diameter-preset={diameterMm} data-preset-unit="inch" aria-pressed="false" hidden>
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <fieldset class="aw-pipe-fieldset">
-            <legend class="aw-tool-control-label">{text.fit}</legend>
-            <div class="aw-tool-segment aw-pipe-segment" role="radiogroup" aria-label={text.fit}>
-              <button type="button" data-fit="tight" aria-pressed="false">{text.tight}</button>
-              <button type="button" data-fit="standard" aria-pressed="true">{text.standard}</button>
-              <button type="button" data-fit="loose" aria-pressed="false">{text.loose}</button>
-            </div>
-          </fieldset>
-          <p class="aw-pipe-orientation-note">{text.orientationLocked}</p>
-          <label class="aw-tool-control-label" for="pipe-material">{text.material}</label>
-          <div class="select is-fullwidth">
-            <select id="pipe-material" data-input="material">
-              {materialEntries.map((material) => (
-                <option value={material} selected={material === DEFAULT_PIPE_CLIP_STATE.material}>
-                  {materialLabels[material]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div class="aw-pipe-strain-check" data-strain-check role="status" aria-live="polite">
-            <strong data-strain-state>{text.materialReady}</strong>
-            <span>{text.allowableStrain}: <span data-output="allowableStrain">{format(initial.allowableStrain * 100, 1)}%</span></span>
-            <span>{text.youngsModulus}: <span data-output="youngsModulusGPa">{format(MATERIAL_PRESETS[DEFAULT_PIPE_CLIP_STATE.material].youngsModulusGPa, 2)}</span> GPa</span>
-            <span data-material-tip>{MATERIAL_PRESETS[DEFAULT_PIPE_CLIP_STATE.material].printTips[locale]}</span>
-          </div>
-        </section>
+  <section class="aw-cad-parameter-bar" id="pipe-panel-params" aria-labelledby="pipe-parameters-heading">
+    <h2 class="aw-cad-panel-heading" id="pipe-parameters-heading">{text.tubeParameters}</h2>
+    <div class="aw-cad-parameter-group aw-cad-parameter-diameter">
+      <label class="aw-tool-control-label" for="pipe-diameter">{text.outerDiameter} · <span data-unit-label>{text.mm}</span>: <output data-diameter-readout>{format(DEFAULT_PIPE_CLIP_STATE.diameterMm)}</output></label>
+      <div class="aw-pipe-diameter-control">
+        <input id="pipe-diameter" data-input="diameterMm" type="range" min="4" max="100" step="any" value={DEFAULT_PIPE_CLIP_STATE.diameterMm} />
+        <div class="select is-fullwidth aw-cad-parameter-select-wrap">
+          <select class="aw-cad-parameter-select" data-input="diameterPreset" aria-label={text.presets}>
+            <option value="">{text.customDiameter}</option>
+            {METRIC_DIAMETER_PRESETS.map((diameter) => (
+              <option value={diameter} data-preset-unit="mm" selected={diameter === DEFAULT_PIPE_CLIP_STATE.diameterMm}>
+                {format(diameter, 0)} {text.mm}
+              </option>
+            ))}
+            {INCH_DIAMETER_PRESETS.map(({ diameterMm, label }) => (
+              <option value={diameterMm} data-preset-unit="inch" hidden disabled>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+    </div>
+    <fieldset class="aw-pipe-fieldset">
+      <legend class="aw-tool-control-label">{text.fit}</legend>
+      <div class="aw-tool-segment aw-pipe-segment" role="radiogroup" aria-label={text.fit}>
+        <button type="button" data-fit="tight" aria-pressed="false">{text.tight}</button>
+        <button type="button" data-fit="standard" aria-pressed="true">{text.standard}</button>
+        <button type="button" data-fit="loose" aria-pressed="false">{text.loose}</button>
+      </div>
+    </fieldset>
+    <div class="aw-cad-parameter-group aw-cad-parameter-material">
+      <label class="aw-tool-control-label" for="pipe-material">{text.material}</label>
+      <div class="select is-fullwidth aw-cad-parameter-select-wrap">
+        <select class="aw-cad-parameter-select" id="pipe-material" data-input="material">
+          {materialEntries.map((material) => (
+            <option value={material} selected={material === DEFAULT_PIPE_CLIP_STATE.material}>
+              {materialLabels[material]}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+    <div class="aw-cad-parameter-group aw-cad-parameter-width">
+      <label class="aw-tool-control-label" for="pipe-width">{text.clipWidth} · <span data-unit-label>{text.mm}</span></label>
+      <div class="aw-pipe-range-control">
+        <input id="pipe-width" data-input="widthMm" type="range" min="6" max="60" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.widthMm} />
+        <input data-input="widthNumber" type="number" min="6" max="60" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.widthMm} aria-label={text.clipWidth} />
+      </div>
+    </div>
+  </section>
 
-        <script>
-          import '../../scripts/pipe-clip-calculator';
-        </script>
+  <div class="aw-cad-ribbon">
+    <div class="aw-cad-ribbon-group">
+      <div class="aw-tool-segment aw-tool-unit-toggle aw-pipe-unit-toggle" role="group" aria-label={text.units}>
+        <button type="button" data-unit="mm" aria-pressed="true">{text.mm}</button>
+        <button type="button" data-unit="inch" aria-pressed="false">{text.inch}</button>
+      </div>
+    </div>
+    <div class="aw-cad-dock aw-cad-ribbon-mounts" role="group" aria-label={text.mountSelector}>
+      {mountTypes.map(({ type, label, icon }) => (
+        <button type="button" class="aw-cad-dock-btn" data-mount-type={type}
+          data-cad-tooltip={label} data-tooltip={label} aria-label={label} title={label}
+          aria-controls="pipe-panel-mount"
+          aria-pressed={type === DEFAULT_PIPE_CLIP_STATE.mountType ? 'true' : 'false'}>
+          <svg class="aw-cad-mount-icon" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+            <path class="aw-cad-mount-body" d="M11 4a10 10 0 1 0 10 0l-2 3a6.5 6.5 0 1 1-6 0z" />
+            <g class="aw-cad-mount-feature" set:html={icon} />
+          </svg>
+          <span class="aw-cad-sr-only">{label}</span>
+        </button>
+      ))}
+    </div>
+    <div class="aw-cad-ribbon-group">
+      <div class="aw-cad-dock-controls" role="group" aria-label={text.summary}>
+        {dockPositions.map(({ position, label, icon }) => (
+          <button type="button" class="aw-cad-action aw-cad-action--icon aw-cad-layout-action" data-cad-dock-position={position} aria-label={label} title={label}><svg viewBox="0 0 24 24" aria-hidden="true" set:html={icon} /></button>
+        ))}
+      </div>
+      <button type="button" class="aw-cad-action aw-cad-action--icon" data-copy-url aria-label={cad.shareUrl} title={cad.shareUrl}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7l-1.6 1.6M14 11a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.6-1.6" /></svg></button>
+      <span class="aw-cad-copy-feedback" data-copy-feedback aria-live="polite"></span>
+      <button type="button" class="aw-cad-action aw-cad-action--primary" data-export="step" aria-label={text.generateStep} title={text.exportUnits} disabled={!initial.withinStrainLimit}>STEP</button>
+      <button type="button" class="aw-cad-action" data-export="stl" aria-label={text.downloadStl} title={text.exportUnits} disabled={!initial.withinStrainLimit}>STL</button>
+    </div>
+  </div>
 
-        <section class="box aw-card aw-tool-parameter-card aw-pipe-mount-card" aria-labelledby="pipe-geometry-heading">
-          <h2 class="title is-4" id="pipe-geometry-heading">{text.geometry}</h2>
-          <label class="aw-tool-control-label" for="pipe-width">{text.clipWidth} · <span data-unit-label>{text.mm}</span></label>
-          <div class="aw-pipe-range-control">
-            <input id="pipe-width" data-input="widthMm" type="range" min="6" max="60" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.widthMm} />
-            <input data-input="widthNumber" type="number" min="6" max="60" step="0.5" value={DEFAULT_PIPE_CLIP_STATE.widthMm} aria-label={text.clipWidth} />
-          </div>
-
-          <fieldset class="aw-pipe-fieldset aw-pipe-mount-selector">
-            <legend class="aw-tool-control-label">{text.mountSelector}</legend>
-            <div class="aw-tool-profile-card-grid aw-pipe-mount-grid" role="radiogroup" aria-label={text.mountSelector}>
-              {mountTypes.map(({ type, label, icon }) => (
-                <button
-                  type="button"
-                  class="aw-tool-profile-choice aw-pipe-mount-choice"
-                  data-mount-type={type}
-                  aria-pressed={type === DEFAULT_PIPE_CLIP_STATE.mountType ? 'true' : 'false'}
-                >
-                  <svg viewBox="0 0 64 76" width="44" height="52" aria-hidden="true" set:html={icon} />
-                  <strong>{label}</strong>
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
+  <div class="aw-cad-workspace">
+      <section class="aw-cad-dialog aw-cad-docked-panel" id="pipe-workbench-dialog" data-cad-docked aria-labelledby="pipe-geometry-heading">
+        <div class="aw-cad-dialog-header">
+          <h2 class="aw-cad-panel-heading" id="pipe-geometry-heading">{text.geometry}</h2>
+        </div>
+        <div class="aw-cad-panel" id="pipe-panel-mount">
           <fieldset class="aw-pipe-mount-parameters" data-mount-parameters="bottom_block">
             <legend class="aw-tool-control-label">{text.mountBottomBlock}</legend>
             <div class="aw-pipe-mount-input-grid">
@@ -271,26 +300,46 @@ const initialMountFeature = `Ø ${format(initial.mountingHoleDiameterMm ?? 0, 1)
             </div>
             <p class="aw-pipe-mount-note">{text.magnetPocket}: Ø <span data-mount-derived="magnetPocketDiameterMm">{format(initial.magnetPocketDiameterMm, 1)}</span> <span data-unit-label>{text.mm}</span> · {text.magnetFloor}: <span data-mount-derived="magnetWallMinMm">{format(initial.magnetWallMinMm, 1)}</span> <span data-unit-label>{text.mm}</span></p>
           </fieldset>
-        </section>
-      </aside>
-
-      <div class="aw-pipe-clip-main">
-        <section class="box aw-card aw-pipe-viewport-card" aria-labelledby="pipe-viewport-heading">
-          <div class="aw-pipe-viewport-heading">
-            <div>
-              <h2 class="title is-4" id="pipe-viewport-heading">{text.viewportTitle}</h2>
-              <p>{text.viewportDescription}</p>
-            </div>
-            <div class="aw-pipe-viewcube" role="group" aria-label={text.viewCube}>
-              <button type="button" data-view="iso" aria-label={text.cameraIso}>{text.cameraIso}</button>
-              <button type="button" data-view="top" aria-label={text.cameraTop}>{text.cameraTop}</button>
-              <button type="button" data-view="front" aria-label={text.cameraFront}>{text.cameraFront}</button>
-              <button type="button" data-view="right" aria-label={text.cameraRight}>{text.cameraRight}</button>
-              <button type="button" data-reset-view>{text.cameraReset}</button>
-            </div>
+          <div class="aw-pipe-strain-check" data-strain-check role="status" aria-live="polite">
+            <strong data-strain-state>{text.materialReady}</strong>
+            <span>{text.allowableStrain}: <span data-output="allowableStrain">{format(initial.allowableStrain * 100, 1)}%</span></span>
+            <span>{text.youngsModulus}: <span data-output="youngsModulusGPa">{format(MATERIAL_PRESETS[DEFAULT_PIPE_CLIP_STATE.material].youngsModulusGPa, 2)}</span> GPa</span>
+            <span data-material-tip>{MATERIAL_PRESETS[DEFAULT_PIPE_CLIP_STATE.material].printTips[locale]}</span>
           </div>
-          <div class="aw-pipe-canvas-wrap">
+        </div>
+      </section>
+
+    <div class="aw-cad-content dock-right">
+      <section class="aw-cad-viewport aw-pipe-canvas-wrap" aria-labelledby="pipe-viewport-heading">
+            <h2 class="aw-cad-sr-only" id="pipe-viewport-heading">{text.viewportTitle}</h2>
             <canvas data-cad-canvas aria-label={text.viewportDescription}></canvas>
+            <div class="aw-cad-viewcube" role="group" aria-label={text.viewCube}>
+              <div class="aw-cad-viewcube-toolbar">
+                <button type="button" data-cad-rotate="roll-left" aria-label={cad.rollLeft} title={cad.rollLeft}>↶</button>
+                <button type="button" data-view="iso" aria-label={cad.viewIso} title={cad.viewIso}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M6 10v10h12V10M10 20v-6h4v6" /></svg></button>
+                <button type="button" data-cad-rotate="roll-right" aria-label={cad.rollRight} title={cad.rollRight}>↷</button>
+              </div>
+              <div class="aw-cad-viewcube-body">
+                <button type="button" class="aw-cad-viewcube-arrow aw-cad-viewcube-arrow--up" data-cad-rotate="pitch-up" aria-label={cad.pitchUp} title={cad.pitchUp}>▲</button>
+                <button type="button" class="aw-cad-viewcube-arrow aw-cad-viewcube-arrow--left" data-cad-rotate="yaw-left" aria-label={cad.yawLeft} title={cad.yawLeft}>◀</button>
+                <div class="aw-cad-viewcube-perspective">
+                  <div class="aw-cad-viewcube-model" data-cad-viewcube-model>
+                    {cubeFaces.map(({ view, label, title, normal, right, down }) => (
+                      <div class:list={['aw-cad-viewcube-face', `aw-cad-viewcube-face--${view}`]} data-cad-face={view} data-cad-normal={normal.join(',')}>
+                        <button type="button" class="aw-cad-viewcube-face-button" data-view={view} aria-label={title} title={title}>{label}</button>
+                        {cubeHotspots.map(({ name, x, y }) => {
+                          const vector = cubeVector(normal, right, down, x, y);
+                          const hotspotLabel = `${x && y ? cad.viewCorner : cad.viewEdge}: ${cubeVectorLabel(vector)}`;
+                          return <button type="button" class:list={['aw-cad-viewcube-hotspot', `aw-cad-viewcube-hotspot--${name}`]} data-view-vector={vector.join(',')} aria-label={hotspotLabel} title={hotspotLabel}></button>;
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <button type="button" class="aw-cad-viewcube-arrow aw-cad-viewcube-arrow--right" data-cad-rotate="yaw-right" aria-label={cad.yawRight} title={cad.yawRight}>▶</button>
+                <button type="button" class="aw-cad-viewcube-arrow aw-cad-viewcube-arrow--down" data-cad-rotate="pitch-down" aria-label={cad.pitchDown} title={cad.pitchDown}>▼</button>
+              </div>
+            </div>
             <svg class="aw-pipe-axis-gizmo" viewBox="0 0 72 72" role="img" aria-label={text.axisGizmo}>
               <path class="aw-pipe-axis-x" d="M14 56h32m-6-5 6 5-6 5" />
               <path class="aw-pipe-axis-y" d="m14 56 22-22m-8 1 8-1-1 8" />
@@ -299,35 +348,18 @@ const initialMountFeature = `Ø ${format(initial.mountingHoleDiameterMm ?? 0, 1)
             </svg>
             <span class="aw-pipe-canvas-error" data-canvas-error hidden></span>
             <span class="aw-pipe-canvas-status" data-preview-status role="status" aria-live="polite" hidden></span>
-          </div>
           <div class="aw-pipe-status" data-status role="status" aria-live="polite">
             <span class="aw-pipe-status-dot" data-status-dot></span>
             <span data-status-text>{text.statusReady} · {text.oneSolid} · Ø {format(initial.diameterMm)} {text.mm} · {text.iso}</span>
           </div>
-          <div class="aw-pipe-export-row">
-            <button type="button" class="button is-primary aw-pipe-export-primary" data-export="step" disabled={!initial.withinStrainLimit}>
-              {text.generateStep}
-            </button>
-            <button type="button" class="button aw-pipe-export-secondary" data-export="stl" disabled={!initial.withinStrainLimit}>
-              {text.downloadStl}
-            </button>
-          </div>
-          <p class="aw-pipe-export-units">{text.exportUnits}</p>
-          <div class="aw-pipe-preview-options">
-            <label class="checkbox aw-pipe-reference-toggle">
-              <input type="checkbox" data-input="referencePipe" checked={DEFAULT_PIPE_CLIP_STATE.referencePipe} />
-              {text.referencePipe}
-            </label>
-            <button type="button" class="button aw-pipe-copy-link" data-copy-url>{text.copy}</button>
-            <span data-copy-feedback aria-live="polite"></span>
-          </div>
-        </section>
+      </section>
 
-        <section class="box aw-card aw-pipe-summary" aria-labelledby="pipe-summary-heading">
+        <section class="aw-cad-metrics is-right" aria-labelledby="pipe-summary-heading">
           <div class="aw-pipe-summary-heading">
-            <h2 class="title is-4" id="pipe-summary-heading">{text.summary}</h2>
+            <h2 class="aw-cad-panel-heading" id="pipe-summary-heading">{text.summary}</h2>
+            <span class="aw-cad-live">{cad.live}</span>
           </div>
-          <dl class="aw-pipe-summary-grid">
+          <dl class="aw-pipe-summary-grid aw-cad-metrics-list">
             <div><dt>{text.innerDiameter}</dt><dd><span data-output="innerDiameterMm">{format(initial.innerDiameterMm)}</span> <span data-unit-label>{text.mm}</span></dd></div>
             <div><dt>{text.clipOuterDiameter}</dt><dd><span data-output="outerDiameterMm">{format(initial.outerDiameterMm)}</span> <span data-unit-label>{text.mm}</span></dd></div>
             <div><dt>{text.wrapAngle}</dt><dd><span data-output="wrapAngleDeg">{initial.wrapAngleDeg}°</span></dd></div>
@@ -336,14 +368,16 @@ const initialMountFeature = `Ø ${format(initial.mountingHoleDiameterMm ?? 0, 1)
             <div><dt>{text.leadInRadius}</dt><dd><span data-output="leadInRadiusMm">{format(initial.leadInRadiusMm, 2)}</span> <span data-unit-label>{text.mm}</span></dd></div>
             <div><dt>{text.mouthGap}</dt><dd><span data-output="mouthGapWidthMm">{format(initial.mouthGapWidthMm)}</span> <span data-unit-label>{text.mm}</span></dd></div>
             <div><dt>{text.snapDeflection}</dt><dd><span data-output="snapDeflectionMm">{format(initial.snapDeflectionMm, 2)}</span> <span data-unit-label>{text.mm}</span></dd></div>
-            <div><dt>{text.estimatedStrain}</dt><dd><span data-output="estimatedStrain">{format(initial.estimatedStrain * 100, 2)}</span>% / <span data-output="strainRatio">{format(initial.strainRatio * 100, 0)}</span>% {text.epsilon}</dd></div>
             <div><dt>{text.mountType}</dt><dd data-output="mountType">{text.mountBottomBlock}</dd></div>
             <div><dt>{text.mountFeature}</dt><dd data-output="mountFeature">{initialMountFeature}</dd></div>
             <div><dt>{text.mountJunctionFillet}</dt><dd>R<span data-output="mountingJunctionRadiusMm">{format(initial.mountingJunctionRadiusMm, 1)}</span> <span data-unit-label>{text.mm}</span></dd></div>
             <div><dt>{text.recommendedPerimeters}</dt><dd><span data-output="recommendedPerimeters">{initial.recommendedPerimeters}</span></dd></div>
           </dl>
+          <p class="aw-cad-metrics-footer">{cad.printFlatZ0} · ε <span data-output="estimatedStrain">{format(initial.estimatedStrain * 100, 2)}</span>% · ε / εmax <span data-output="strainRatio">{format(initial.strainRatio * 100, 0)}</span>%</p>
         </section>
-      </div>
     </div>
   </div>
+  <script>
+    import '../../scripts/pipe-clip-calculator';
+  </script>
 </section>

@@ -16,11 +16,19 @@ per-workflow `GITHUB_RUN_NUMBER`, which the site does not currently display.
 
 ### Added
 
+- Reusable, theme-aware CAD workbench layout, localized labels, and lifecycle-safe UI helper for future tools.
 - Automatic merging of Release Please pull requests.
 - Bilingual snap-on pipe and rod clip configurator with browser-side CAD export, strain checks, and interactive 3D preview.
 
 ### Changed
 
+- Put tube parameters above the action ribbon and replaced diameter preset pills with a native, unit-aware select synchronized with the slider.
+- Polished pipe-clip parameter typography and mobile ViewCube sizing, and shortened the reference pipe to twice the clip width.
+- Placed pipe and mounting controls in dedicated workbench panels and moved the orientation note to the methodology.
+- Reorganized the pipe-clip ribbon, made the longer reference pipe permanently visible, and upgraded the interactive camera cube and panel toggles.
+- Added an animated viewport view cube, clearer mount and layout icons, and a more visible reference pipe to the pipe-clip workbench.
+- Streamlined the pipe-clip ribbon and added a persistent hidden mode for CAD dimensions.
+- Moved the bilingual pipe-clip generator into the shared CAD workbench with a mount dock, tabbed controls and repositionable metrics.
 - Restored a prominent lead story and compact image-led rows on both blog indexes, adapting the lead to the selected category and top-aligning text with thumbnails.
 - Constrained Markdown article images, grouped adjacent figures into responsive grids, and enabled accessible fullscreen previews with group navigation using the shared gallery lightbox.
 - Replaced the pipe-clip base controls with eight localized mounting variants and variant-specific inputs, including minimum-wall-aware holes, pockets, and 2.5 mm rounded mounting roots.
@@ -29,6 +37,8 @@ per-workflow `GITHUB_RUN_NUMBER`, which the site does not currently display.
 
 ### Fixed
 
+- Aligned the reference pipe with the print bed and made selected ViewCube faces opaque.
+- Made the CAD workbench default to bottom-docked metrics on tablets, allow vertical touch scrolling over the mobile preview, improve selected-control contrast, and preserve SPA history when synchronizing its URL.
 - Corrected broken image references in the bilingual TweetONE 2-hour print article and normalized soap-dish post author metadata to the registered Václav profile.
 
 ## [1.2.0](https://github.com/vasc-art50/3DTweets/compare/v1.1.0...v1.2.0) (2026-12-20)

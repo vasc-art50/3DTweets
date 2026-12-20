@@ -10,6 +10,7 @@ import {
   type PipeClipState,
 } from '../data/pipeClips';
 import { validateBinaryStl, validateStepText, type BoundingBox } from '../utils/cadValidator';
+import { initCadWorkbench } from './tools/cad-workbench';
 
 type ExportFormat = 'step' | 'stl';
 
@@ -36,8 +37,18 @@ interface Viewport {
   bed: THREE.Mesh;
   bedTexture: THREE.Texture;
   pipe: THREE.Mesh;
+  pipeEdges: THREE.LineSegments;
   animationFrame: number;
-  resizeObserver?: ResizeObserver;
+  cameraAnimation?: {
+    startDirection: THREE.Vector3;
+    rotation: THREE.Quaternion;
+    startDistance: number;
+    endDistance: number;
+    startQuaternion: THREE.Quaternion;
+    endQuaternion: THREE.Quaternion;
+    endUp: THREE.Vector3;
+    started: number;
+  };
   themeObserver?: MutationObserver;
   resizeHandler: () => void;
   state: PipeClipState;
@@ -45,6 +56,7 @@ interface Viewport {
 }
 
 let activeViewport: Viewport | undefined;
+let destroyWorkbench: (() => void) | undefined;
 let activeState: PipeClipState | undefined;
 let activeRoot: HTMLElement | undefined;
 let activeWorker: Worker | undefined;
@@ -54,6 +66,7 @@ let pendingPreviewState: PipeClipState | undefined;
 let previewDebounceTimer: number | undefined;
 let exportInProgress = false;
 const MM_PER_INCH = 25.4;
+const REFERENCE_PIPE_LENGTH_FACTOR = 2;
 
 function getToken(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -92,6 +105,12 @@ function formatLength(
 function inputLength(valueMm: number, unit: PipeClipState['unit']): string {
   const value = unit === 'inch' ? valueMm / MM_PER_INCH : valueMm;
   return value.toFixed(unit === 'inch' ? 3 : 1);
+}
+
+function diameterInputValue(valueMm: number, unit: PipeClipState['unit']): string {
+  const value = unit === 'inch' ? valueMm / MM_PER_INCH : valueMm;
+  const formatted = String(Number(value.toPrecision(12)));
+  return formatted.includes('.') ? formatted : `${formatted}.0`;
 }
 
 function formatDiameterReadout(
@@ -197,19 +216,20 @@ function updateReferencePipe(viewport: Viewport, state: PipeClipState): void {
   const calculation = calculatePipeClip(state);
   viewport.pipe.geometry.dispose();
   const pipeRadius = Math.max(0.1, calculation.innerDiameterMm / 2 - 0.2);
+  const pipeHeight = state.widthMm * REFERENCE_PIPE_LENGTH_FACTOR;
   viewport.pipe.geometry = new THREE.CylinderGeometry(
     pipeRadius,
     pipeRadius,
-    state.widthMm + 1,
+    pipeHeight,
     64,
     1,
     false,
   );
+  viewport.pipeEdges.geometry.dispose();
+  viewport.pipeEdges.geometry = new THREE.EdgesGeometry(viewport.pipe.geometry, 89);
   viewport.pipe.rotation.x = Math.PI / 2;
-  viewport.pipe.position.set(0, 0, state.widthMm / 2);
-  viewport.pipe.visible = state.referencePipe;
-  const pipeMaterial = viewport.pipe.material as THREE.MeshStandardMaterial;
-  pipeMaterial.color.set(getToken('--aw-accent'));
+  viewport.pipe.position.set(0, 0, pipeHeight / 2);
+  viewport.pipe.visible = true;
   viewport.pipe.userData.clearance = 0.2;
 }
 
@@ -404,10 +424,15 @@ function queuePreviewGeometry(viewport: Viewport, state: PipeClipState): void {
 }
 
 function updateScene(viewport: Viewport, state: PipeClipState): void {
+  const widthChanged = viewport.state.widthMm !== state.widthMm;
   viewport.state = state;
   if (!viewport.modelGroup.userData.exactPreview) buildModelGroup(viewport, state);
   queuePreviewGeometry(viewport, state);
   updateReferencePipe(viewport, state);
+  if (widthChanged) {
+    const preset = viewport.root.querySelector<HTMLButtonElement>('[data-view][aria-pressed="true"]');
+    if (preset?.dataset.view) setView(viewport, preset.dataset.view);
+  }
 }
 
 function applyTheme(viewport: Viewport): void {
@@ -434,7 +459,6 @@ function applyTheme(viewport: Viewport): void {
       }
     }
   });
-  (viewport.pipe.material as THREE.MeshStandardMaterial).color.set(getToken('--aw-accent'));
 }
 
 function createControls(
@@ -442,6 +466,7 @@ function createControls(
   canvas: HTMLCanvasElement,
 ): OrbitControls {
   const controls = new OrbitControls(camera, canvas);
+  canvas.style.touchAction = '';
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.target.set(0, -7.5, 0);
@@ -470,6 +495,8 @@ function resizeViewport(viewport: Viewport): void {
 }
 
 function disposeViewport(): void {
+  destroyWorkbench?.();
+  destroyWorkbench = undefined;
   clearPreviewQueue();
   previewWorker?.terminate();
   previewWorker = undefined;
@@ -478,12 +505,11 @@ function disposeViewport(): void {
   if (viewport) {
     viewport.destroyed = true;
     cancelAnimationFrame(viewport.animationFrame);
-    viewport.resizeObserver?.disconnect();
     viewport.themeObserver?.disconnect();
     window.removeEventListener('resize', viewport.resizeHandler);
     viewport.controls.dispose();
     viewport.scene.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
+      if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {
         object.geometry.dispose();
         const materials = Array.isArray(object.material) ? object.material : [object.material];
         for (const material of materials) material.dispose();
@@ -581,14 +607,23 @@ function initViewport(root: HTMLElement, state: PipeClipState): void {
   scene.add(keyLight);
 
   const pipeMaterial = new THREE.MeshStandardMaterial({
-    color: getToken('--aw-accent'),
+    color: 0x20c997,
+    emissive: 0x0d9488,
+    emissiveIntensity: 0.25,
     metalness: 0.1,
     roughness: 0.35,
     transparent: true,
-    opacity: 0.12,
+    opacity: 0.32,
     depthWrite: false,
   });
   const pipe = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 64), pipeMaterial);
+  const pipeEdges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(pipe.geometry, 89),
+    new THREE.LineBasicMaterial({ color: 0x20c997, transparent: true, opacity: 0.8, depthWrite: false }),
+  );
+  pipe.renderOrder = 1;
+  pipeEdges.renderOrder = 2;
+  pipe.add(pipeEdges);
   pipe.rotation.x = Math.PI / 2;
   scene.add(pipe);
 
@@ -603,6 +638,7 @@ function initViewport(root: HTMLElement, state: PipeClipState): void {
     bed,
     bedTexture,
     pipe,
+    pipeEdges,
     animationFrame: 0,
     resizeHandler: () => {},
     state,
@@ -612,10 +648,6 @@ function initViewport(root: HTMLElement, state: PipeClipState): void {
   setView(viewport, 'iso');
   viewport.resizeHandler = () => resizeViewport(viewport);
   window.addEventListener('resize', viewport.resizeHandler);
-  if ('ResizeObserver' in window) {
-    viewport.resizeObserver = new ResizeObserver(viewport.resizeHandler);
-    viewport.resizeObserver.observe(canvas);
-  }
   viewport.themeObserver = new MutationObserver(() => applyTheme(viewport));
   viewport.themeObserver.observe(document.documentElement, {
     attributes: true,
@@ -623,7 +655,24 @@ function initViewport(root: HTMLElement, state: PipeClipState): void {
   });
   const render = () => {
     if (viewport.destroyed) return;
-    viewport.controls.update();
+    const animation = viewport.cameraAnimation;
+    if (animation) {
+      const progress = Math.min((performance.now() - animation.started) / 300, 1);
+      const eased = progress * progress * (3 - 2 * progress);
+      const rotation = new THREE.Quaternion().slerp(animation.rotation, eased);
+      const distance = THREE.MathUtils.lerp(animation.startDistance, animation.endDistance, eased);
+      viewport.camera.position.copy(animation.startDirection).applyQuaternion(rotation)
+        .multiplyScalar(distance).add(viewport.controls.target);
+      viewport.camera.quaternion.slerpQuaternions(animation.startQuaternion, animation.endQuaternion, eased);
+      if (progress === 1) {
+        viewport.cameraAnimation = undefined;
+        viewport.camera.up.copy(animation.endUp);
+        resetControls(viewport);
+      }
+    } else {
+      viewport.controls.update();
+    }
+    updateViewCube(viewport);
     viewport.renderer.render(viewport.scene, viewport.camera);
     viewport.animationFrame = requestAnimationFrame(render);
   };
@@ -642,7 +691,21 @@ function writeStatus(root: HTMLElement, message: string, kind: 'ready' | 'warnin
 function updateShareUrl(state: PipeClipState): void {
   const query = serializePipeClipQuery(state);
   const url = `${window.location.pathname}${query}${window.location.hash}`;
-  window.history.replaceState(null, '', url);
+  window.history.replaceState(window.history.state, '', url);
+}
+
+function updateDiameterPresets(select: HTMLSelectElement, state: PipeClipState): void {
+  let selected = '';
+  for (const option of select.options) {
+    const unit = option.dataset.presetUnit;
+    if (!unit) continue;
+    option.hidden = unit !== state.unit;
+    option.disabled = unit !== state.unit;
+    if (unit === state.unit && Math.abs(Number(option.value) - state.diameterMm) < 0.000001) {
+      selected = option.value;
+    }
+  }
+  select.value = selected;
 }
 
 function updateUnitControls(
@@ -660,7 +723,6 @@ function updateUnitControls(
 
   const inputs = [
     { key: 'diameterMm', min: 4, max: 100 },
-    { key: 'diameterNumber', min: 4, max: 100 },
     { key: 'widthMm', min: 6, max: 60 },
     { key: 'widthNumber', min: 6, max: 60 },
   ] as const;
@@ -668,11 +730,11 @@ function updateUnitControls(
     const input = root.querySelector<HTMLInputElement>(`[data-input="${key}"]`);
     if (!input) continue;
     const divisor = state.unit === 'inch' ? MM_PER_INCH : 1;
-    input.min = input.type === 'range' && state.unit === 'inch'
-      ? '0'
-      : String(min / divisor);
+    input.min = String(min / divisor);
     input.max = String(max / divisor);
-    input.step = input.type === 'range' && state.unit === 'inch'
+    input.step = key.startsWith('diameter')
+      ? 'any'
+      : input.type === 'range' && state.unit === 'inch'
       ? '0.0001'
       : input.type === 'number' && state.unit === 'inch'
         ? '0.001'
@@ -681,9 +743,11 @@ function updateUnitControls(
       ? state.diameterMm
       : state.widthMm;
     if (input !== skipInput) {
-      input.value = input.type === 'range' && state.unit === 'inch'
-        ? (millimeters / MM_PER_INCH).toFixed(6)
-        : inputLength(millimeters, state.unit);
+      input.value = key === 'diameterMm'
+        ? String(millimeters / divisor)
+        : input.type === 'range' && state.unit === 'inch'
+          ? (millimeters / MM_PER_INCH).toFixed(6)
+          : inputLength(millimeters, state.unit);
     }
   }
   const dimensionInputs = root.querySelectorAll<HTMLInputElement>(
@@ -714,18 +778,8 @@ function updateUnitControls(
     const key = input.dataset.mountInput as keyof PipeClipState | undefined;
     if (key) input.checked = state[key] === true;
   });
-  const presetGroup = root.querySelector<HTMLElement>('[data-diameter-presets]');
-  if (presetGroup) {
-    presetGroup.setAttribute(
-      'aria-label',
-      state.unit === 'inch'
-        ? root.dataset.inchQuickLabel ?? ''
-        : root.dataset.metricQuickLabel ?? '',
-    );
-  }
-  root.querySelectorAll<HTMLButtonElement>('[data-diameter-preset]').forEach((button) => {
-    button.hidden = button.dataset.presetUnit !== state.unit;
-  });
+  const diameterPresets = root.querySelector<HTMLSelectElement>('[data-input="diameterPreset"]');
+  if (diameterPresets) updateDiameterPresets(diameterPresets, state);
 }
 
 function mountFeatureSummary(
@@ -800,15 +854,9 @@ function updateOutputs(
 
   const diameterReadout = root.querySelector<HTMLOutputElement>('[data-diameter-readout]');
   if (diameterReadout) {
-    diameterReadout.hidden = state.unit !== 'inch';
-    diameterReadout.textContent = formatDiameterReadout(state.diameterMm, state.unit, locale);
+    const value = diameterInputValue(state.diameterMm, state.unit);
+    diameterReadout.textContent = locale === 'cs' ? value.replace('.', ',') : value;
   }
-  root.querySelectorAll<HTMLButtonElement>('[data-diameter-preset]').forEach((button) => {
-    button.setAttribute(
-      'aria-pressed',
-      String(Math.abs(Number(button.dataset.diameterPreset) - state.diameterMm) < 0.01),
-    );
-  });
   root.querySelectorAll<HTMLButtonElement>('[data-fit]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.fit === state.fit));
   });
@@ -894,23 +942,29 @@ function readInput(root: HTMLElement, target: HTMLInputElement | HTMLSelectEleme
   }
   const input = target.dataset.input;
   if (!input) return;
+  if (input === 'diameterPreset') {
+    if (target.value) {
+      activeState = normalizePipeClipState({ ...activeState, diameterMm: Number(target.value) });
+    }
+    updateOutputs(root, activeState);
+    return;
+  }
   const inputValue = target instanceof HTMLInputElement && target.type === 'checkbox'
     ? target.checked
     : Number(target.value);
   const stateKey: Record<string, keyof PipeClipState> = {
     diameterMm: 'diameterMm',
-    diameterNumber: 'diameterMm',
     material: 'material',
     widthMm: 'widthMm',
     widthNumber: 'widthMm',
-    referencePipe: 'referencePipe',
   };
   const key = stateKey[input];
   if (!key) return;
-  const isDimension = input === 'diameterMm' || input === 'diameterNumber' ||
-    input === 'widthMm' || input === 'widthNumber';
+  const isDimension = input === 'diameterMm' || input === 'widthMm' || input === 'widthNumber';
   const value = isDimension && activeState.unit === 'inch' && typeof inputValue === 'number'
-    ? inputValue * MM_PER_INCH
+    ? input.startsWith('diameter')
+      ? Number((inputValue * MM_PER_INCH).toPrecision(12))
+      : inputValue * MM_PER_INCH
     : inputValue;
   const normalizedValue = input === 'material' ? target.value : value;
   activeState = normalizePipeClipState({ ...activeState, [key]: normalizedValue });
@@ -926,11 +980,15 @@ function initPage(): void {
   activeState = state;
   const material = root.querySelector<HTMLSelectElement>('[data-input="material"]');
   if (material) material.value = state.material;
-  const referencePipe = root.querySelector<HTMLInputElement>('[data-input="referencePipe"]');
-  if (referencePipe) referencePipe.checked = state.referencePipe;
   updateUnitControls(root, state);
   root.querySelectorAll<HTMLButtonElement>('[data-fit]').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.fit === state.fit));
+  });
+  destroyWorkbench = initCadWorkbench(root, {
+    storageKey: 'pipeClipDockPos',
+    onResize: () => {
+      if (activeViewport?.root === root) resizeViewport(activeViewport);
+    },
   });
   initViewport(root, state);
   updateOutputs(root, state);
@@ -952,7 +1010,39 @@ function saveBlob(blob: Blob, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function setView(viewport: Viewport, view: string): void {
+function resetControls(viewport: Viewport): void {
+  viewport.controls.dispose();
+  viewport.controls = createControls(viewport.camera, viewport.canvas);
+  viewport.controls.addEventListener('start', () => {
+    viewport.cameraAnimation = undefined;
+    viewport.root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button) => {
+      button.setAttribute('aria-pressed', 'false');
+    });
+  });
+}
+
+function updateViewCube(viewport: Viewport): void {
+  const model = viewport.root.querySelector<HTMLElement>('[data-cad-viewcube-model]');
+  if (!model) return;
+  const cssToWorld = new THREE.Matrix4().set(
+    1, 0, 0, 0,
+    0, 0, 1, 0,
+    0, -1, 0, 0,
+    0, 0, 0, 1,
+  );
+  const cameraRotation = new THREE.Matrix4().makeRotationFromQuaternion(viewport.camera.quaternion.clone().invert());
+  const transform = new THREE.Matrix4().makeScale(1, -1, 1).multiply(cameraRotation).multiply(cssToWorld);
+  model.style.transform = `matrix3d(${transform.elements.join(',')})`;
+  const direction = viewport.camera.position.clone().sub(viewport.controls.target);
+  model.querySelectorAll<HTMLElement>('[data-cad-normal]').forEach((face) => {
+    const components = face.dataset.cadNormal?.split(',').map(Number);
+    if (!components || components.length !== 3) return;
+    const visible = direction.dot(new THREE.Vector3(components[0], components[1], components[2])) > 0.001;
+    face.toggleAttribute('inert', !visible);
+  });
+}
+
+function cameraDistance(viewport: Viewport): number {
   const verticalHalfFov = THREE.MathUtils.degToRad(viewport.camera.fov / 2);
   const verticalTangent = Math.tan(verticalHalfFov);
   const horizontalTangent = verticalTangent * Math.max(viewport.camera.aspect, 0.2);
@@ -960,42 +1050,91 @@ function setView(viewport: Viewport, view: string): void {
   const calculation = calculatePipeClip(viewport.state);
   const modelDistance = Math.max(
     calculation.outerDiameterMm,
-    viewport.state.widthMm,
+    viewport.state.widthMm * REFERENCE_PIPE_LENGTH_FACTOR * 2,
     viewport.state.boardThicknessMm + viewport.state.clampDepthMm,
     viewport.state.profileSize,
     viewport.state.blockHeightMm,
   ) / (2 * verticalTangent);
-  const distance = Math.max(bedDistance, modelDistance) * 1.12;
+  return Math.max(bedDistance, modelDistance) * 1.12;
+}
+
+function moveCamera(
+  viewport: Viewport,
+  direction: THREE.Vector3,
+  up: THREE.Vector3,
+  distance: number,
+  animate: boolean,
+  selectedView?: string,
+): void {
+  const target = viewport.controls.target.clone();
+  direction.normalize();
+  up.normalize();
+  const start = viewport.camera.position.clone().sub(target);
+  const endPosition = target.clone().addScaledVector(direction, distance);
+  const endQuaternion = new THREE.Quaternion().setFromRotationMatrix(
+    new THREE.Matrix4().lookAt(endPosition, target, up),
+  );
+  if (animate && start.lengthSq() > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const startDistance = start.length();
+    const startDirection = start.normalize();
+    viewport.cameraAnimation = {
+      startDirection,
+      rotation: new THREE.Quaternion().setFromUnitVectors(startDirection, direction),
+      startDistance,
+      endDistance: distance,
+      startQuaternion: viewport.camera.quaternion.clone(),
+      endQuaternion,
+      endUp: up.clone(),
+      started: performance.now(),
+    };
+  } else {
+    viewport.cameraAnimation = undefined;
+    viewport.camera.position.copy(endPosition);
+    viewport.camera.up.copy(up);
+    viewport.camera.lookAt(target);
+    resetControls(viewport);
+  }
+  viewport.root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.view === selectedView));
+  });
+}
+
+function setView(viewport: Viewport, view: string, animate = false): void {
   const directions: Record<string, THREE.Vector3> = {
     iso: new THREE.Vector3(1, -1, 0.85),
-    top: new THREE.Vector3(0.001, -0.001, 1),
-    front: new THREE.Vector3(0, -1, 0.28),
-    right: new THREE.Vector3(1, 0, 0.001),
+    top: new THREE.Vector3(0, 0, 1),
+    bottom: new THREE.Vector3(0, 0, -1),
+    front: new THREE.Vector3(0, -1, 0),
+    back: new THREE.Vector3(0, 1, 0),
+    right: new THREE.Vector3(1, 0, 0),
+    left: new THREE.Vector3(-1, 0, 0),
   };
   const direction = directions[view];
   if (!direction) return;
-  const up = view === 'top'
-    ? new THREE.Vector3(0, 1, 0)
-    : new THREE.Vector3(0, 0, 1);
-  viewport.controls.dispose();
-  viewport.camera.up.copy(up);
-  viewport.camera.near = 1;
-  viewport.camera.far = 3000;
-  viewport.camera.updateProjectionMatrix();
-  const target = new THREE.Vector3(0, -7.5, 0);
-  viewport.controls.target.copy(target);
-  viewport.camera.position.copy(target).add(direction.normalize().multiplyScalar(distance));
-  viewport.camera.lookAt(target);
-  viewport.controls = createControls(viewport.camera, viewport.canvas);
-  viewport.controls.addEventListener('start', () => {
-    viewport.root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button) => {
-      button.setAttribute('aria-pressed', 'false');
-    });
-  });
-  viewport.controls.update();
-  viewport.root.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.view === view));
-  });
+  const up = view === 'top' ? new THREE.Vector3(0, 1, 0)
+    : view === 'bottom' ? new THREE.Vector3(0, -1, 0)
+      : new THREE.Vector3(0, 0, 1);
+  moveCamera(viewport, direction, up, cameraDistance(viewport), animate, view);
+}
+
+function rotateView(viewport: Viewport, rotation: string): void {
+  const direction = viewport.camera.position.clone().sub(viewport.controls.target);
+  const distance = direction.length();
+  if (!distance) return;
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(viewport.camera.quaternion);
+  let axis: THREE.Vector3;
+  let angle: number;
+  switch (rotation) {
+    case 'yaw-left': axis = new THREE.Vector3(0, 0, 1); angle = Math.PI / 2; break;
+    case 'yaw-right': axis = new THREE.Vector3(0, 0, 1); angle = -Math.PI / 2; break;
+    case 'pitch-up': axis = new THREE.Vector3(1, 0, 0).applyQuaternion(viewport.camera.quaternion); angle = -Math.PI / 2; break;
+    case 'pitch-down': axis = new THREE.Vector3(1, 0, 0).applyQuaternion(viewport.camera.quaternion); angle = Math.PI / 2; break;
+    case 'roll-left': axis = direction.clone().normalize(); angle = Math.PI / 2; break;
+    case 'roll-right': axis = direction.clone().normalize(); angle = -Math.PI / 2; break;
+    default: return;
+  }
+  const turn = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+  moveCamera(viewport, direction.applyQuaternion(turn), up.applyQuaternion(turn), distance, true);
 }
 
 function copyShareUrl(root: HTMLElement): void {
@@ -1181,13 +1320,7 @@ function onDocumentClick(event: MouseEvent): void {
   const root = button?.closest<HTMLElement>('[data-pipe-clip]');
   if (!button || !root || root !== activeRoot || !activeState) return;
 
-  if (button.dataset.diameterPreset) {
-    activeState = normalizePipeClipState({
-      ...activeState,
-      diameterMm: Number(button.dataset.diameterPreset),
-    });
-    updateOutputs(root, activeState);
-  } else if (button.dataset.fit) {
+  if (button.dataset.fit) {
     activeState = normalizePipeClipState({ ...activeState, fit: button.dataset.fit as PipeClipState['fit'] });
     updateOutputs(root, activeState);
   } else if (button.dataset.mountType) {
@@ -1203,9 +1336,15 @@ function onDocumentClick(event: MouseEvent): void {
     });
     updateOutputs(root, activeState);
   } else if (button.dataset.view && activeViewport) {
-    setView(activeViewport, button.dataset.view);
-  } else if (button.hasAttribute('data-reset-view') && activeViewport) {
-    setView(activeViewport, 'iso');
+    setView(activeViewport, button.dataset.view, true);
+  } else if (button.dataset.viewVector && activeViewport) {
+    const components = button.dataset.viewVector.split(',').map(Number);
+    if (components.length === 3 && components.every(Number.isFinite)) {
+      const direction = new THREE.Vector3(components[0], components[1], components[2]);
+      if (direction.lengthSq()) moveCamera(activeViewport, direction, new THREE.Vector3(0, 0, 1), cameraDistance(activeViewport), true);
+    }
+  } else if (button.dataset.cadRotate && activeViewport) {
+    rotateView(activeViewport, button.dataset.cadRotate);
   } else if (button.hasAttribute('data-copy-url')) {
     copyShareUrl(root);
   } else if (button.dataset.export === 'step' || button.dataset.export === 'stl') {

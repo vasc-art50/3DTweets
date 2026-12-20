@@ -3563,6 +3563,299 @@ html {
   }
 }
 
+/* --------------------------- CAD workbench --------------------------- */
+
+.aw-cad-shell {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--aw-text);
+  background: var(--aw-ink);
+}
+
+.aw-cad-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 0.5rem;
+  border: 1px solid var(--aw-border);
+  background: var(--aw-ink-raised);
+}
+
+.aw-cad-ribbon > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.aw-cad-ribbon :is(button, input, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.aw-cad-workspace {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.aw-cad-dock {
+  display: flex;
+  flex: 0 0 60px;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--aw-border);
+  background: var(--aw-ink-raised);
+}
+
+.aw-cad-dock-btn {
+  position: relative;
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--aw-text);
+  cursor: pointer;
+}
+
+.aw-cad-dock-btn:hover,
+.aw-cad-dock-btn[aria-pressed='true'] {
+  border-color: var(--aw-accent);
+  background: var(--aw-accent-soft);
+  color: var(--aw-text);
+}
+
+.aw-cad-mount-body {
+  fill: color-mix(in srgb, var(--aw-text) 12%, transparent);
+  stroke: var(--aw-text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.aw-cad-mount-feature {
+  fill: var(--aw-accent-soft);
+  stroke: var(--aw-accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.aw-cad-mount-detail {
+  fill: none;
+  stroke: var(--aw-text);
+  stroke-width: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .aw-cad-dock-btn[data-cad-tooltip]:hover::after,
+  .aw-cad-dock-btn[data-cad-tooltip]:focus-visible::after {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    left: calc(100% + 0.75rem);
+    width: max-content;
+    max-width: 16rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--aw-border);
+    border-radius: 0.35rem;
+    background: var(--aw-ink-raised);
+    color: var(--aw-text);
+    font-size: 0.75rem;
+    pointer-events: none;
+    transform: translateY(-50%);
+    content: attr(data-cad-tooltip);
+  }
+}
+
+.aw-cad-content {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.aw-cad-content.dock-right {
+  flex-direction: row;
+}
+
+.aw-cad-content.dock-bottom {
+  flex-direction: column;
+}
+
+.aw-cad-viewport {
+  position: relative;
+  z-index: 0;
+  flex: 1;
+  min-width: 0;
+  min-height: 300px;
+  overflow: hidden;
+  background: var(--aw-ink-soft);
+}
+
+.aw-cad-dialog {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 12px;
+  width: 280px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  border: 1px solid var(--aw-border);
+  border-radius: 0.5rem;
+  background: var(--aw-ink-raised);
+  color: var(--aw-text);
+  box-shadow: 0 0.5rem 1.5rem var(--aw-border);
+}
+
+.aw-cad-dialog[hidden],
+.aw-cad-dialog [data-cad-panel][hidden] {
+  display: none;
+}
+
+.aw-cad-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--aw-border);
+}
+
+.aw-cad-dialog-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--aw-border);
+}
+
+.aw-cad-dialog-tabs [aria-selected='true'] {
+  color: var(--aw-text);
+}
+
+.aw-cad-metrics {
+  flex: none;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid var(--aw-border);
+  background: var(--aw-ink-raised);
+}
+
+.aw-cad-metrics[hidden] {
+  display: none;
+}
+
+.aw-cad-metrics.is-right {
+  width: 268px;
+  height: 100%;
+}
+
+.aw-cad-metrics.is-bottom {
+  width: 100%;
+  height: 176px;
+}
+
+.aw-cad-metrics.is-bottom .aw-cad-metrics-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  .aw-cad-shell {
+    height: calc(100vh - var(--aw-header-height, 64px));
+  }
+
+  .aw-cad-dialog-header {
+    cursor: move;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .aw-cad-dock {
+    flex-basis: 52px;
+    padding-inline: 3px;
+  }
+
+  .aw-pipe-clip .aw-cad-workspace {
+    flex: none;
+    height: clamp(440px, 70dvh, 700px);
+  }
+}
+
+@media (max-width: 767px) {
+  .aw-cad-shell {
+    height: auto;
+  }
+
+  .aw-cad-workspace,
+  .aw-cad-content.dock-right,
+  .aw-cad-content.dock-bottom,
+  .aw-cad-content.dock-hidden {
+    flex-direction: column;
+  }
+
+  .aw-cad-dock {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    width: 100%;
+    height: 56px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .aw-cad-content {
+    flex: none;
+  }
+
+  .aw-cad-viewport {
+    flex: none;
+    height: clamp(300px, 52dvh, 440px);
+    touch-action: pan-y;
+  }
+
+  .aw-cad-dialog {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .aw-cad-shell input,
+  .aw-cad-shell select {
+    font-size: 16px;
+  }
+
+  .aw-cad-metrics.is-right,
+  .aw-cad-metrics.is-bottom {
+    width: 100%;
+    height: auto;
+  }
+
+  .aw-cad-metrics .aw-cad-metrics-list,
+  .aw-cad-metrics.is-bottom .aw-cad-metrics-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+
 .aw-pipe-clip {
   padding-block: 0.6rem;
 }
@@ -3607,10 +3900,16 @@ html {
   margin-bottom: 0.1rem;
 }
 
-.aw-pipe-diameter-control,
 .aw-pipe-range-control {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 5rem;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.aw-pipe-diameter-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7.5rem, 8.5rem);
   align-items: center;
   gap: 0.65rem;
 }
@@ -3621,7 +3920,6 @@ html {
   accent-color: var(--aw-accent);
 }
 
-.aw-pipe-diameter-control input[type='number'],
 .aw-pipe-range-control input[type='number'] {
   width: 100%;
   min-width: 0;
@@ -3632,28 +3930,10 @@ html {
   border-radius: 0.4rem;
 }
 
-.aw-pipe-diameter-readout {
-  color: var(--aw-muted);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-}
-
 .aw-pipe-range-control output {
   color: var(--aw-text);
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-.aw-pipe-quick-sizes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 0.25rem;
-}
-
-.aw-pipe-quick-sizes .aw-tool-pill {
-  min-width: 2.35rem;
-  padding-inline: 0.45rem;
 }
 
 .aw-pipe-fieldset {
@@ -3725,6 +4005,10 @@ html {
   gap: 0.4rem;
 }
 
+.aw-pipe-mount-input-grid[hidden] {
+  display: none;
+}
+
 .aw-pipe-mount-input-grid label {
   display: grid;
   gap: 0.2rem;
@@ -3768,7 +4052,6 @@ html {
 }
 
 .aw-pipe-segment button,
-.aw-pipe-viewcube button,
 .aw-pipe-hole-option,
 .aw-pipe-copy-link {
   color: var(--aw-text);
@@ -3788,7 +4071,6 @@ html {
 }
 
 .aw-pipe-segment button[aria-pressed='true'],
-.aw-pipe-viewcube button[aria-pressed='true'],
 .aw-pipe-hole-option[aria-pressed='true'] {
   color: var(--aw-accent);
   border-color: var(--aw-accent);
@@ -3796,29 +4078,15 @@ html {
 }
 
 .aw-pipe-segment button:hover,
-.aw-pipe-viewcube button:hover,
 .aw-pipe-hole-option:hover {
   border-color: var(--aw-accent);
 }
 
 .aw-pipe-segment button:focus-visible,
-.aw-pipe-viewcube button:focus-visible,
 .aw-pipe-hole-option:focus-visible,
 .aw-pipe-copy-link:focus-visible {
   outline: 2px solid var(--aw-accent);
   outline-offset: 2px;
-}
-
-.aw-pipe-orientation-note {
-  margin: 0;
-  padding: 0.55rem 0.65rem;
-  color: var(--aw-muted);
-  background: var(--aw-ink-soft);
-  border: 1px solid var(--aw-border);
-  border-left: 3px solid var(--aw-accent);
-  border-radius: 0.4rem;
-  font-size: 0.76rem;
-  line-height: 1.45;
 }
 
 .aw-pipe-hole-options {
@@ -3896,20 +4164,6 @@ html {
   opacity: 0.55;
 }
 
-.aw-pipe-reference-toggle {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.45rem;
-  color: var(--aw-text);
-  font-size: 0.82rem;
-  line-height: 1.4;
-}
-
-.aw-pipe-reference-toggle input {
-  margin-top: 0.18rem;
-  accent-color: var(--aw-accent);
-}
-
 .aw-pipe-copy-link {
   color: var(--aw-text);
   background: var(--aw-ink-soft);
@@ -3983,21 +4237,6 @@ html {
   margin: 0;
   color: var(--aw-muted);
   font-size: 0.82rem;
-}
-
-.aw-pipe-viewcube {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.25rem;
-}
-
-.aw-pipe-viewcube button {
-  min-width: 2.7rem;
-  min-height: 2.1rem;
-  padding: 0.25rem 0.4rem;
-  font: inherit;
-  font-size: 0.72rem;
 }
 
 .aw-pipe-canvas-wrap {
@@ -4209,5 +4448,461 @@ html {
 
   .aw-pipe-export-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.aw-cad-shell.aw-pipe-clip {
+  padding: 0;
+}
+
+.aw-cad-ribbon-group,
+.aw-cad-dock-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.aw-cad-action {
+  min-height: 2rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--aw-border);
+  border-radius: 0.4rem;
+  background: var(--aw-ink-soft);
+  color: var(--aw-text);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.aw-cad-action--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.aw-cad-action--icon svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.aw-cad-layout-action svg {
+  width: 18px;
+  height: 18px;
+}
+
+.aw-cad-action:hover,
+.aw-cad-action[aria-selected='true'],
+.aw-cad-action[aria-pressed='true'] {
+  border-color: var(--aw-accent);
+  color: var(--aw-text);
+  background: var(--aw-accent-soft);
+}
+
+.aw-cad-layout-action[aria-pressed='true'] {
+  color: var(--aw-accent);
+}
+
+.aw-cad-action--primary {
+  background: var(--aw-accent);
+  border-color: var(--aw-accent);
+  color: var(--aw-on-accent);
+}
+
+.aw-cad-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.aw-cad-copy-feedback {
+  color: var(--aw-text);
+  font-size: 0.75rem;
+}
+
+.aw-cad-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.aw-cad-panel {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem;
+}
+
+.aw-cad-panel-heading {
+  margin: 0;
+  color: var(--aw-text);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.aw-cad-parameter-bar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--aw-border);
+  background: var(--aw-ink-raised);
+}
+
+.aw-cad-parameter-bar > * {
+  min-width: 0;
+}
+
+.aw-cad-parameter-bar > .aw-cad-panel-heading {
+  flex: 0 0 100%;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.aw-cad-parameter-bar :is(.aw-tool-control-label, .aw-tool-subsection-label) {
+  color: var(--aw-ink-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.aw-cad-parameter-group {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.aw-cad-parameter-bar :is(input[type='number'], .aw-pipe-segment button, .aw-cad-parameter-select) {
+  height: 2.25rem;
+  min-height: 2.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+
+.aw-cad-parameter-bar .aw-cad-parameter-select-wrap {
+  height: 2.25rem;
+}
+
+.aw-cad-parameter-bar .aw-pipe-fieldset legend {
+  margin-bottom: 0.25rem;
+}
+
+.aw-cad-parameter-width {
+  flex: 1 1 160px;
+}
+
+.aw-cad-parameter-diameter {
+  flex: 2 1 320px;
+}
+
+.aw-cad-parameter-material {
+  flex: 1 1 120px;
+}
+
+.aw-cad-docked-panel {
+  position: static;
+  z-index: auto;
+  flex: 0 0 272px;
+  width: 272px;
+  max-width: 272px;
+  max-height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.aw-cad-docked-panel .aw-cad-dialog-header {
+  cursor: default;
+}
+
+.aw-cad-viewport.aw-pipe-canvas-wrap {
+  height: auto;
+  min-height: 300px;
+  border: 0;
+  border-radius: 0;
+}
+
+.aw-cad-viewport .aw-pipe-status {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  max-width: min(28rem, calc(100% - 1rem));
+  min-height: 0;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.aw-cad-ribbon .aw-cad-ribbon-mounts {
+  flex: 1 1 352px;
+  flex-direction: row;
+  justify-content: flex-start;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 0;
+  background: transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.aw-cad-ribbon-mounts .aw-cad-dock-btn::after {
+  display: none;
+}
+
+.aw-cad-ribbon-group {
+  flex: 0 0 auto;
+}
+
+.aw-cad-live {
+  flex: none;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--aw-border);
+  border-radius: 0.3rem;
+  color: var(--aw-status-ok);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.aw-cad-viewcube {
+  position: absolute;
+  z-index: 2;
+  top: 3.5rem;
+  right: 0.5rem;
+  width: 164px;
+  color: var(--aw-text);
+}
+
+.aw-cad-viewcube-toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.aw-cad-viewcube-toolbar button,
+.aw-cad-viewcube-arrow {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--aw-border);
+  border-radius: 50%;
+  background: var(--aw-ink-raised);
+  color: var(--aw-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.aw-cad-viewcube-toolbar button:hover,
+.aw-cad-viewcube-arrow:hover,
+.aw-cad-viewcube-toolbar button:focus-visible,
+.aw-cad-viewcube-arrow:focus-visible {
+  border-color: var(--aw-accent);
+  color: var(--aw-accent);
+}
+
+.aw-cad-viewcube-toolbar svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aw-cad-viewcube-body {
+  position: relative;
+  height: 150px;
+}
+
+.aw-cad-viewcube-arrow {
+  position: absolute;
+  z-index: 2;
+  font-size: 0.65rem;
+}
+
+.aw-cad-viewcube-arrow--up { top: 0; left: calc(50% - 13px); }
+.aw-cad-viewcube-arrow--down { bottom: 0; left: calc(50% - 13px); }
+.aw-cad-viewcube-arrow--left { top: calc(50% - 13px); left: 0; }
+.aw-cad-viewcube-arrow--right { top: calc(50% - 13px); right: 0; }
+
+.aw-cad-viewcube-perspective {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 500px;
+  pointer-events: none;
+}
+
+.aw-cad-viewcube-model {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  transform-style: preserve-3d;
+}
+
+.aw-cad-viewcube-face {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  pointer-events: auto;
+}
+
+.aw-cad-viewcube-face--front { transform: rotateY(180deg) translateZ(36px); }
+.aw-cad-viewcube-face--back { transform: translateZ(36px); }
+.aw-cad-viewcube-face--right { transform: rotateY(90deg) translateZ(36px); }
+.aw-cad-viewcube-face--left { transform: rotateY(-90deg) translateZ(36px); }
+.aw-cad-viewcube-face--top { transform: rotateX(90deg) translateZ(36px); }
+.aw-cad-viewcube-face--bottom { transform: rotateX(-90deg) translateZ(36px); }
+
+.aw-cad-viewcube-face-button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 2px solid var(--aw-border);
+  border-radius: 0.55rem;
+  background: var(--aw-ink-raised);
+  color: var(--aw-text);
+  font: inherit;
+  font-size: 0.6rem;
+  font-weight: 700;
+  cursor: pointer;
+  transform: scaleX(-1);
+}
+
+.aw-cad-viewcube-face-button:hover,
+.aw-cad-viewcube-face-button:focus-visible,
+.aw-cad-viewcube-face-button[aria-pressed='true'] {
+  border-color: var(--aw-accent);
+  background: color-mix(in srgb, var(--aw-accent) 14%, var(--aw-ink-raised));
+  color: var(--aw-accent);
+}
+
+.aw-cad-viewcube-hotspot {
+  position: absolute;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--aw-border) 55%, transparent);
+  cursor: pointer;
+  transform: translateZ(1px);
+}
+
+.aw-cad-viewcube-hotspot:hover,
+.aw-cad-viewcube-hotspot:focus-visible {
+  background: var(--aw-accent);
+  outline: 2px solid var(--aw-accent);
+}
+
+.aw-cad-viewcube-hotspot--north,
+.aw-cad-viewcube-hotspot--south { left: 18px; width: 36px; height: 9px; }
+.aw-cad-viewcube-hotspot--west,
+.aw-cad-viewcube-hotspot--east { top: 18px; width: 9px; height: 36px; }
+.aw-cad-viewcube-hotspot--north { top: 2px; }
+.aw-cad-viewcube-hotspot--south { bottom: 2px; }
+.aw-cad-viewcube-hotspot--west { left: 2px; }
+.aw-cad-viewcube-hotspot--east { right: 2px; }
+.aw-cad-viewcube-hotspot--northwest,
+.aw-cad-viewcube-hotspot--northeast,
+.aw-cad-viewcube-hotspot--southwest,
+.aw-cad-viewcube-hotspot--southeast { width: 14px; height: 14px; }
+.aw-cad-viewcube-hotspot--northwest { top: 2px; left: 2px; }
+.aw-cad-viewcube-hotspot--northeast { top: 2px; right: 2px; }
+.aw-cad-viewcube-hotspot--southwest { bottom: 2px; left: 2px; }
+.aw-cad-viewcube-hotspot--southeast { bottom: 2px; right: 2px; }
+
+.aw-cad-metrics-footer {
+  margin-top: 0.75rem;
+  color: var(--aw-muted);
+  font-size: 0.72rem;
+}
+
+@media (min-width: 1024px) {
+  .aw-cad-ribbon,
+  .aw-cad-ribbon-group {
+    flex-wrap: nowrap;
+  }
+
+  .aw-cad-viewport.aw-pipe-canvas-wrap {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .aw-cad-ribbon .aw-cad-ribbon-mounts {
+    flex-basis: 100%;
+  }
+
+  .aw-cad-parameter-bar {
+    align-items: stretch;
+  }
+
+  .aw-cad-parameter-bar > *,
+  .aw-cad-parameter-bar > .aw-cad-panel-heading {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .aw-cad-shell .aw-cad-parameter-bar :is(input[type='number'], .aw-pipe-segment button, .aw-cad-parameter-select) {
+    font-size: 1rem;
+  }
+
+  .aw-cad-viewcube {
+    transform: scale(0.82);
+    transform-origin: top right;
+  }
+
+  .aw-pipe-clip .aw-cad-content {
+    display: contents;
+  }
+
+  .aw-cad-docked-panel {
+    order: 1;
+    flex: none;
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+  }
+
+  .aw-pipe-clip .aw-cad-metrics {
+    order: 2;
+  }
+
+  .aw-cad-viewport.aw-pipe-canvas-wrap {
+    flex: none;
+    height: clamp(300px, 52dvh, 440px);
+    min-height: 0;
+  }
+
+  .aw-cad-viewport.aw-pipe-canvas-wrap [data-cad-canvas] {
+    touch-action: pan-y;
+  }
+
+  .aw-cad-shell .aw-pipe-mount-input-grid input,
+  .aw-cad-shell .aw-pipe-mount-input-grid select {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 479px) {
+  .aw-cad-viewcube {
+    transform: scale(0.68);
   }
 }
