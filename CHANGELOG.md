@@ -25,6 +25,10 @@ per-workflow `GITHUB_RUN_NUMBER`, which the site does not currently display.
 - Updated the exact CAD preview and exports to use the same mounted geometry; the textured print bed is now one opaque 2 mm beveled solid with its SVG texture on the top cap only.
 - Kept the bed centered and fully visible in preset views, retained fractional-inch diameter presets, and made mounting dimensions respond to the mm/inch display setting while exports remain in millimeters.
 
+### Fixed
+
+- Corrected broken image references in the bilingual TweetONE 2-hour print article and normalized soap-dish post author metadata to the registered Václav profile.
+
 ## [1.1.0](https://github.com/vasc-art50/3DTweets/compare/v1.0.0...v1.1.0) (2026-12-19)
 
 

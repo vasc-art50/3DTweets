@@ -12,7 +12,7 @@ tags:
   - konstrukce
 category: our-models
 # printablesUrl: https://www.printables.com/model/YOUR-MODEL-ID
-author: Vaclav
+author: Václav
 printSpecs:
   material: PETG
   layerHeight: 0.20 mm
