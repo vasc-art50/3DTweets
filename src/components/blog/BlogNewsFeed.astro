@@ -37,9 +37,18 @@ const postHref = (postId: string) =>
           data-blog-item
           data-category={post.data.category}
           data-has-image={image ? 'true' : 'false'}
-          data-story-layout="compact"
+          data-story-layout={index === 0 ? 'lead' : 'compact'}
         >
           <article>
+            {image && (
+              <SmartMediaFrame
+                src={image}
+                alt=""
+                className="aw-news-story__image"
+                aspectRatio="4 / 3"
+                loading={index === 0 ? 'eager' : 'lazy'}
+              />
+            )}
             <div class="aw-news-story__content">
               <p class="aw-news-story__category">
                 <BlogCategoryIcon category={post.data.category} />
@@ -57,15 +66,6 @@ const postHref = (postId: string) =>
                 <span>{text.articleMeta.by} {getBlogAuthor(post.data.author)}</span>
               </p>
             </div>
-            {image && (
-              <SmartMediaFrame
-                src={image}
-                alt=""
-                className="aw-news-story__image"
-                aspectRatio="4 / 3"
-                loading={index === 0 ? 'eager' : 'lazy'}
-              />
-            )}
           </article>
         </li>
       );

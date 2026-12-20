@@ -136,10 +136,28 @@ const cloudflareBeaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN?.trim();
       <slot />
     </main>
     <Footer />
+    <dialog class="aw-lightbox" data-lightbox-dialog data-lightbox-open-label={text.modelDetails.openLightbox} aria-label={text.modelDetails.lightbox}>
+      <div class="aw-lightbox__badge" aria-hidden="true">3D TWEETS</div>
+      <button class="aw-lightbox__close" type="button" data-lightbox-close aria-label={text.modelDetails.closeLightbox} autofocus>
+        <span aria-hidden="true">×</span>
+      </button>
+      <button class="aw-lightbox__previous" type="button" data-lightbox-prev aria-label={text.modelDetails.previousPhoto} hidden>
+        <span aria-hidden="true">‹</span>
+      </button>
+      <figure class="aw-lightbox__content" data-lightbox-content>
+        <img class="aw-lightbox__image" data-lightbox-image alt="" decoding="async" />
+        <figcaption class="aw-lightbox__caption" data-lightbox-caption hidden></figcaption>
+      </figure>
+      <button class="aw-lightbox__next" type="button" data-lightbox-next aria-label={text.modelDetails.nextPhoto} hidden>
+        <span aria-hidden="true">›</span>
+      </button>
+      <div class="aw-lightbox__counter" data-lightbox-counter aria-live="polite" hidden></div>
+    </dialog>
   </body>
 </html>
 
 <script>
+  import '../scripts/lightbox';
   const updateSmallHero = () => {
     const header = document.querySelector<HTMLElement>('.aw-site-header');
     const bar = header?.querySelector<HTMLElement>('.aw-small-hero-body');
