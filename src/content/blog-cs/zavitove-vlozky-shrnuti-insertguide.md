@@ -15,8 +15,7 @@ category: projects
 author: Václav
 galleryFolder: models/heat-set-inserts
 ---
-
-![https://insertguide.com/](../../assets/models/heat-set-inserts/heat-set-inserts.webp "https://insertguide.com/")
+*https://insertguide.com/*
 
 Mosazné závitové vložky (heat-set inserts) jsou v 3D tisku jedním z nejlepších způsobů, jak ze „spotřebního plastu“ udělat rozebíratelný, servisovatelný spoj. Zároveň jsou ale místem, kde stačí pár desetin milimetru vedle a celý tříhodinový výtisk skončí v koši – buď se vložka při prvním dotažení protočí, nebo nálitek jednoduše praskne.
 

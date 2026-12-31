@@ -15,8 +15,7 @@ category: projects
 author: Václav
 galleryFolder: models/heat-set-inserts
 ---
-
-![https://insertguide.com/](../../assets/models/heat-set-inserts/heat-set-inserts.webp "https://insertguide.com/")
+*https://insertguide.com/*
 
 Brass heat-set inserts are one of the best ways in 3D printing to turn “disposable plastic” into a joint that can be disassembled and serviced. But they are also a place where being off by a few tenths of a millimeter can send an entire three-hour print to the bin—either the insert spins on the first tightening, or the boss simply cracks.
 
