@@ -2,7 +2,7 @@
 title: "Je tahle cesta správná? AI nástroje, sady generátorů a cena za rychlost"
 description: "Zamyšlení nad tím, co znamená, když se kolem 3D tisku množí sady kalkulaček a AI generátorů – a jak si ověřit, jestli jdeme správným směrem."
 pubDate: 2026-12-30
-draft: true
+draft: false
 unlisted: false
 tags:
   - 3d-printing
@@ -13,9 +13,6 @@ tags:
 category: projects
 author: Václav
 ---
-
-> **[TODO: HERO OBRÁZEK]** Cílový soubor: `../../assets/models/snap-fit/test-coupons-desk.webp`.
-
 Když vidím sadu deseti nástrojů pod jednou střechou – zácvaky, Gridfinity, závity, panty, náklady, knihovna – napadá mě hlavně jedna otázka: **je to důkaz, že se obor posouvá, nebo jen důkaz, že všichni řešíme stejné dílčí záplaty?**
 
 Nechci to shazovat. Sám na [3DTweets – Nástroje](/cs/tools/) stavím pomůcky, které mají lidem ušetřit čas. Jenže u každého dalšího „udělátka“ platí daň, kterou v tabulce neuvidíte.

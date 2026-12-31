@@ -2,7 +2,7 @@
 title: "Is this the right path? AI tools, generator suites, and the price of speed"
 description: "A reflection on the proliferation of calculators and AI generators for 3D printing, and how to tell whether we're heading in the right direction."
 pubDate: 2026-12-30
-draft: true
+draft: false
 unlisted: false
 tags:
   - 3d-printing
@@ -13,9 +13,6 @@ tags:
 category: projects
 author: Václav
 ---
-
-> **[TODO: HERO IMAGE]** Target file: `../../assets/models/snap-fit/test-coupons-desk.webp`.
-
 When I see ten tools under one roof—snap fits, Gridfinity, threads, hinges, costs, and a library—one question comes to mind: **is this evidence that the field is moving forward, or simply that we're all addressing the same isolated problems?**
 
 I don't want to dismiss them. I build time-saving aids myself at [3DTweets – Tools](/tools/). But every new little tool comes with a cost you won't see in a spreadsheet.
