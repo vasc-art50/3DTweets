@@ -2,7 +2,7 @@
 title: "Heat-set inserts without cracks: a comprehensive guide to InsertGuide's rules and 3DTweets practice"
 description: "A detailed overview of the key principles for designing holes, depths, wall thicknesses, and bosses for brass heat-set inserts—from M3 and M5 to the most common causes of failure."
 pubDate: 2026-12-30
-draft: true
+draft: false
 unlisted: false
 tags:
   - 3d-printing
@@ -16,13 +16,11 @@ author: Václav
 galleryFolder: models/heat-set-inserts
 ---
 
-> **[TODO: HERO IMAGE]** Target file: `../../assets/models/heat-set-inserts/hero-insert-boss.webp`.
+![https://insertguide.com/](../../assets/models/heat-set-inserts/heat-set-inserts.webp "https://insertguide.com/")
 
 Brass heat-set inserts are one of the best ways in 3D printing to turn “disposable plastic” into a joint that can be disassembled and serviced. But they are also a place where being off by a few tenths of a millimeter can send an entire three-hour print to the bin—either the insert spins on the first tightening, or the boss simply cracks.
 
 When we built our hole design assistant at [3DTweets – Tools](/tools/heat-set-inserts/) using CNC Kitchen's tables, I wanted to check how our rules compared with other specialist guides. **InsertGuide.com** proved an excellent cross-check. Here's a comprehensive summary of the most important points from its key guides, translated into the language of a real workshop.
-
-> **[TODO: DIAGRAM 1 – BOSS CROSS-SECTION]** Boss cross-section for an insert: hole diameter `D2`, blind-hole depth `L + 1 mm`, wall thickness `W min` all around, and a lead-in chamfer.
 
 ## 1. The right hole diameter: M3 vs. M5 (why “guessing” isn't enough)
 
@@ -30,8 +28,6 @@ A fundamental design mistake is to model the hole to match the insert's outer kn
 
 * **For M3 inserts** (according to the [M3 guide](https://insertguide.com/m3-heat-set-insert-hole-size-for-3d-printed-parts/)), even a small deviation of 0.2 mm makes an immediate difference. An oversized hole leaves nothing for the knurling to grip; an undersized hole pushes molten plastic ahead of the insert and clogs the thread.
 * **For M5 inserts** (see the [M5 guide](https://insertguide.com/m5-heat-set-insert-hole-size-for-3d-printed-parts/)), the forces and volume of displaced plastic are several times greater. Here it isn't just a matter of making the insert “stay in somehow”; the whole wall must not expand when the screw is tightened.
-
-> **[TODO: IMAGE]** Add image here: *Example of size and lead-in differences for M3 and M5 inserts in a printed test block* (target file: `../../assets/models/heat-set-inserts/m3-vs-m5-test-block.webp`).
 
 ## 2. Hole depth: where should the excess plastic go?
 
@@ -66,8 +62,6 @@ As [How to Choose Heat-Set Inserts](https://insertguide.com/guides/how-to-choose
 | Iron tip temp | Crooked or burned | Slightly above print temp |
 | Force over heat | Torn layers | Light pressure, let heat work |
 | Shallow blind hole | Plastic in threads | Keep `L + 1 mm` clearance |
-
-> **[TODO: DIAGRAM 2 – LOAD COMPARISON]** Comparison: sparse infill + few perimeters (risk of spin-out/pull-out) vs. solid perimeters around `D2` (knurling securely anchored).
 
 ## How to put this into practice on 3DTweets
 

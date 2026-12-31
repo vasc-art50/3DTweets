@@ -2,7 +2,7 @@
 title: "Závitové vložky bez praskání: velké shrnutí pravidel z InsertGuide a praxe na 3DTweets"
 description: "Podrobný přehled klíčových zásad pro návrh děr, hloubky, síly stěny a nálitků pro mosazné závitové vložky – od M3 a M5 až po nejčastější příčiny selhání."
 pubDate: 2026-12-30
-draft: true
+draft: false
 unlisted: false
 tags:
   - 3d-printing
@@ -16,13 +16,11 @@ author: Václav
 galleryFolder: models/heat-set-inserts
 ---
 
-> **[TODO: HERO OBRÁZEK]** Cílový soubor: `../../assets/models/heat-set-inserts/hero-insert-boss.webp`.
+![https://insertguide.com/](../../assets/models/heat-set-inserts/heat-set-inserts.webp "https://insertguide.com/")
 
 Mosazné závitové vložky (heat-set inserts) jsou v 3D tisku jedním z nejlepších způsobů, jak ze „spotřebního plastu“ udělat rozebíratelný, servisovatelný spoj. Zároveň jsou ale místem, kde stačí pár desetin milimetru vedle a celý tříhodinový výtisk skončí v koši – buď se vložka při prvním dotažení protočí, nebo nálitek jednoduše praskne.
 
 Když jsme na [3DTweets – Nástroje](/cs/tools/heat-set-inserts/) stavěli našeho asistenta pro návrh otvorů podle tabulek CNC Kitchen, chtěl jsem si ověřit, jak se naše pravidla potkávají s dalšími specializovanými příručkami. Jako skvělý kontrolní zdroj posloužil web **InsertGuide.com**. Tady je ucelené shrnutí toho nejdůležitějšího ze všech jeho klíčových průvodců – přeložené do řeči reálné dílny.
-
-> **[TODO: SCHÉMA 1 – PRŮŘEZ NÁLITKU]** Řez nálitkem pro vložku: průměr otvoru `D2`, hloubka slepé díry `L + 1 mm`, síla stěny `W min` kolem celého obvodu a náběhová sražená hrana.
 
 ## 1. Správný průměr díry: M3 vs. M5 (proč nestačí „odhad“)
 
@@ -30,8 +28,6 @@ Základní chyba při návrhu je modelovat díru podle vnějšího průměru vro
 
 * **U M3 vložek** (podle [průvodce pro M3](https://insertguide.com/m3-heat-set-insert-hole-size-for-3d-printed-parts/)) se i malá odchylka o 0,2 mm okamžitě projeví. Příliš velká díra znamená, že se vroubkování nemá do čeho zakousnout; příliš malá vyhrne před sebou roztavený plast a ucpe závit.
 * **U M5 vložek** (viz [průvodce pro M5](https://insertguide.com/m5-heat-set-insert-hole-size-for-3d-printed-parts/)) jsou síly i objem vytlačeného plastu násobně větší. Tady už nejde jen o to, aby vložka „nějak držela“, ale aby se při utahování šroubu neroztáhla celá stěna.
-
-> **[TODO: OBRÁZEK]** Sem doplnit: *Ukázka rozdílu velikostí a náběhů pro vložky M3 a M5 v tištěném zkušebním bloku* (cílový soubor: `../../assets/models/heat-set-inserts/m3-vs-m5-test-block.webp`).
 
 ## 2. Hloubka otvoru: kam má jít přebytečný plast?
 
@@ -66,8 +62,6 @@ Nejčastější scénáře selhání přehledně shrnuje [Why Heat-Set Inserts F
 | Teplota hrotu | Křivý vtisk nebo spálení | Lehce nad teplotu tisku |
 | Tlak místo tepla | Stržení vrstev | Lehký tlak, nechat teplo |
 | Mělká slepá díra | Plast v závitu | Rezerva `L + 1 mm` |
-
-> **[TODO: SCHÉMA 2 – SROVNÁNÍ ZATÍŽENÍ]** Porovnání: řídký infill + málo perimetrů (riziko protočení/vytržení) vs. plné perimetry kolem `D2` (pevné ukotvení vroubkování).
 
 ## Jak to využít přímo na 3DTweets
 
