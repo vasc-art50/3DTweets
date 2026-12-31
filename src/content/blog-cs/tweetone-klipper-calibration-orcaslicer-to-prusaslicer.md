@@ -2,7 +2,7 @@
 title: "Kalibrace CoreXY tiskárny s přímým extruderem: Od testů v OrcaSliceru k PrusaSliceru a Klipperu"
 description: "Podrobný postup kalibrace Pressure Advance, průtoku, teploty, retrakce a Input Shaperu na vlastní CoreXY tiskárně s Klipperem – s použitím kalibračních nástrojů OrcaSliceru a přenesením přesných výsledků do PrusaSliceru."
 pubDate: 2026-12-31
-draft: true
+draft: false
 unlisted: false
 tags:
   - 3d-printing

@@ -2,7 +2,7 @@
 title: "Calibrating a Direct-Drive CoreXY Printer: From OrcaSlicer Test Prints to PrusaSlicer & Klipper"
 description: "A complete walkthrough of calibrating Pressure Advance, Flow Rate, Temperature, Retraction, and Input Shaper on a custom Klipper CoreXY printer—using OrcaSlicer's built-in calibration tools and porting the exact results into PrusaSlicer."
 pubDate: 2026-12-31
-draft: true
+draft: false
 unlisted: false
 tags:
   - 3d-printing
