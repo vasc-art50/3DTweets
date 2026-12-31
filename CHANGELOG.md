@@ -47,6 +47,13 @@ per-workflow `GITHUB_RUN_NUMBER`, which the site does not currently display.
 - Made the CAD workbench default to bottom-docked metrics on tablets, allow vertical touch scrolling over the mobile preview, improve selected-control contrast, and preserve SPA history when synchronizing its URL.
 - Corrected broken image references in the bilingual TweetONE 2-hour print article and normalized soap-dish post author metadata to the registered Václav profile.
 
+## [1.4.0](https://github.com/vasc-art50/3DTweets/compare/v1.3.0...v1.4.0) (2026-12-31)
+
+
+### Features
+
+* publish blog post on calibrating a Direct-Drive CoreXY printer ([ecb0571](https://github.com/vasc-art50/3DTweets/commit/ecb05712a3abffdefc44d78de408e29c993440dd))
+
 ## [1.3.0](https://github.com/vasc-art50/3DTweets/compare/v1.2.0...v1.3.0) (2026-12-20)
 
 
