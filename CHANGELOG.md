@@ -47,6 +47,13 @@ per-workflow `GITHUB_RUN_NUMBER`, which the site does not currently display.
 - Made the CAD workbench default to bottom-docked metrics on tablets, allow vertical touch scrolling over the mobile preview, improve selected-control contrast, and preserve SPA history when synchronizing its URL.
 - Corrected broken image references in the bilingual TweetONE 2-hour print article and normalized soap-dish post author metadata to the registered Václav profile.
 
+## [1.4.2](https://github.com/vasc-art50/3DTweets/compare/v1.4.1...v1.4.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* update link format in heat-set inserts guide ([b6a6820](https://github.com/vasc-art50/3DTweets/commit/b6a682082e7360e90c9521bfa0f56f59fed76492))
+
 ## [1.4.1](https://github.com/vasc-art50/3DTweets/compare/v1.4.0...v1.4.1) (2026-12-31)
 
 
