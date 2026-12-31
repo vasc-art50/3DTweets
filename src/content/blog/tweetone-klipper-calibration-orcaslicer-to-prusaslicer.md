@@ -21,13 +21,13 @@ printSpecs:
   layerHeight: 0.20 mm
   infill: N/A (Calibration Prints)
   supports: No supports
-heroImage: ../../assets/models/calibration/pa-pattern-test.jpg
+heroImage: ../../assets/models/calibration/pa-pattern-test.webp
 gallery:
-  - ../../assets/models/calibration/pa-pattern-test.jpg
-  - ../../assets/models/calibration/temp-tower.jpg
-  - ../../assets/models/calibration/retraction-before-zhop.jpg
-  - ../../assets/models/calibration/retraction-after-zhop.jpg
-  - ../../assets/models/calibration/mainsail-input-shaper-console.png
+  - ../../assets/models/calibration/pa-pattern-test.webp
+  - ../../assets/models/calibration/temp-tower.webp
+  - ../../assets/models/calibration/retraction-before-zhop.webp
+  - ../../assets/models/calibration/retraction-after-zhop.webp
+  - ../../assets/models/calibration/mainsail-input-shaper-console.webp
 ---
 
 When dialing in a custom CoreXY printer running Klipper—like our **TweetONE** build—slicer choice matters. For daily slicing, **PrusaSlicer** remains a reliable workhorse. However, when it comes to methodical filament calibration, **OrcaSlicer** has a major practical advantage: built-in parametric calibration generators (Pressure Advance patterns, two-pass Flow Rate tiles, Temperature Towers, and Retraction Towers) that PrusaSlicer still lacks natively.
@@ -60,7 +60,7 @@ Pressure Advance compensates for the elasticity of molten filament inside the ho
 
 Using OrcaSlicer's **PA Pattern** test (`0.00` to `0.08` shown below), we evaluated the sharpness and continuity of the V-shaped chevrons:
 
-![Pressure Advance pattern calibration test from 0.00 to 0.08](../../assets/models/calibration/pa-pattern-test.jpg "Pressure Advance pattern test (9.5 mm³/s, 3000 mm/s²). Top lines (0.00–0.02) bulge; bottom lines risk thinning at the apex.")
+![Pressure Advance pattern calibration test from 0.00 to 0.08](../../assets/models/calibration/pa-pattern-test.webp "Pressure Advance pattern test (9.5 mm³/s, 3000 mm/s²). Top lines (0.00–0.02) bulge; bottom lines risk thinning at the apex.")
 
 ### How to Read the Pattern Correctly
 * **Too low (`0.00` – `0.02`):** Clear excess material (bulging/rounding) right at the apex of the V-shape.
@@ -90,7 +90,7 @@ You have two options to apply `0.055`:
    SET_PRESSURE_ADVANCE ADVANCE=0.055
    ```
 
-![PrusaSlicer Start G-code showing SET_PRESSURE_ADVANCE ADVANCE=0.055 at the end](../../assets/models/calibration/prusaslicer-start-gcode-pa.jpg "Adding SET_PRESSURE_ADVANCE ADVANCE=0.055 at the end of PrusaSlicer's Start G-code after priming the nozzle.")
+![PrusaSlicer Start G-code showing SET_PRESSURE_ADVANCE ADVANCE=0.055 at the end](../../assets/models/calibration/prusaslicer-start-gcode-pa.webp "Adding SET_PRESSURE_ADVANCE ADVANCE=0.055 at the end of PrusaSlicer's Start G-code after priming the nozzle.")
 
 > **Tip:** Placing the command in **Printer Settings → Custom G-code → Start G-code** applies it globally to every filament. If you want it scoped to one specific filament, place it inside **Filament Settings → Custom G-code → Start G-code** instead. To verify it took effect during a print, run `SET_PRESSURE_ADVANCE` (with no arguments) in the Mainsail console.
 
@@ -102,7 +102,7 @@ Next, we ran OrcaSlicer's **Flow Rate** test (`flowrate_0_0.2mm_PLA_Generic Klip
 
 https://youtu.be/ZqmnYj_xreo?t=10
 
-![Mainsail dashboard showing the OrcaSlicer Flow Rate test print](../../assets/models/calibration/mainsail-flowrate-print.png "Mainsail dashboard with the 34m Flow Rate calibration job loaded (bed at 55 °C, BTT Eddy 40.5 °C, EBB36 38.3 °C).")
+![Mainsail dashboard showing the OrcaSlicer Flow Rate test print](../../assets/models/calibration/mainsail-flowrate-print.webp "Mainsail dashboard with the 34m Flow Rate calibration job loaded (bed at 55 °C, BTT Eddy 40.5 °C, EBB36 38.3 °C).")
 
 A common beginner mistake is typing `-9` somewhere in Klipper's `printer.cfg`. **Do not put Flow Rate in Klipper.** In Klipper, `rotation_distance` is strictly for mechanical extruder calibration (done once per hardware setup). Flow Rate is a material property and belongs in the slicer.
 
@@ -127,9 +127,9 @@ To find the cleanest thermal window for this PLA, we printed a temperature tower
 
 https://youtu.be/ZqmnYj_xreo?t=85
 
-![Mainsail dashboard during the Temperature Tower print at 230 C](../../assets/models/calibration/mainsail-temp-tower-print.png "Temperature tower at 16% (layer 40/250) printing at 230.3 °C on a 55.0 °C bed, flowing 3.4 mm³/s at 53 mm/s.")
+![Mainsail dashboard during the Temperature Tower print at 230 C](../../assets/models/calibration/mainsail-temp-tower-print.webp "Temperature tower at 16% (layer 40/250) printing at 230.3 °C on a 55.0 °C bed, flowing 3.4 mm³/s at 53 mm/s.")
 
-![Temperature tower test from 230 C at the bottom to 210 C at the top](../../assets/models/calibration/temp-tower.jpg "Temperature tower spanning 210–230 °C. Overhangs and bridges hold cleanest at 215–220 °C, while 225–230 °C begin to droop.")
+![Temperature tower test from 230 C at the bottom to 210 C at the top](../../assets/models/calibration/temp-tower.webp "Temperature tower spanning 210–230 °C. Overhangs and bridges hold cleanest at 215–220 °C, while 225–230 °C begin to droop.")
 
 ### Visual & Mechanical Evaluation
 * **225 °C – 230 °C (bottom):** Undersides of bridges start to sag, and the tips of the left-hand overhangs curl upward slightly from excess heat.
@@ -149,9 +149,9 @@ https://youtu.be/ZqmnYj_xreo?t=85
 
 This was the most instructive part of the session. Initially, the retraction test was configured from **`0 mm` to `4.0 mm`** (`0.1 mm` step)—a range far more suited to a Bowden setup than a Direct-Drive extruder.
 
-![Initial OrcaSlicer retraction dialog set from 0 to 4 mm](../../assets/models/calibration/retraction-dialog-0-to-4.jpg "Initial test range of 0–4 mm (step 0.1 mm)—too high for a Direct-Drive extruder.")
+![Initial OrcaSlicer retraction dialog set from 0 to 4 mm](../../assets/models/calibration/retraction-dialog-0-to-4.webp "Initial test range of 0–4 mm (step 0.1 mm)—too high for a Direct-Drive extruder.")
 
-![Retraction tower showing fine uniform stringing from top to bottom](../../assets/models/calibration/retraction-before-zhop.jpg "Fine spiderweb stringing persisted across the entire 0–4 mm height, indicating that retraction length alone was not the root cause.")
+![Retraction tower showing fine uniform stringing from top to bottom](../../assets/models/calibration/retraction-before-zhop.webp "Fine spiderweb stringing persisted across the entire 0–4 mm height, indicating that retraction length alone was not the root cause.")
 
 Even near `4.0 mm`, fine spiderweb stringing covered both towers evenly. When increasing retraction length stops helping, **stop cranking it higher** (above ~`1.5 mm` on a Direct-Drive hotend risks pulling molten plastic into the cold zone and causing a clog). Instead, look at the three real culprits:
 
@@ -161,15 +161,15 @@ Even near `4.0 mm`, fine spiderweb stringing covered both towers evenly. When in
 
 Checking OrcaSlicer's **Printer settings → Extruder 1 → Z-Hop** immediately revealed the smoking gun: **Z-Hop height was set to `0.4 mm` with a `Slope` (Sklon) hop type.**
 
-![OrcaSlicer Z-Hop settings showing 0.4 mm height and Slope type](../../assets/models/calibration/orcaslicer-zhop-settings.jpg "Z-Hop was active at 0.4 mm (Slope), pulling thin filament hairs across every travel move between the towers.")
+![OrcaSlicer Z-Hop settings showing 0.4 mm height and Slope type](../../assets/models/calibration/orcaslicer-zhop-settings.webp "Z-Hop was active at 0.4 mm (Slope), pulling thin filament hairs across every travel move between the towers.")
 
 ### The Fix
 1. Set **Z-Hop height** to **`0 mm`** (disabled).
 2. Narrowed the test range for Direct Drive to **`0.4 mm` – `1.5 mm`** (`0.1 mm` step).
 
-![Direct-drive retraction dialog set from 0.4 to 1.5 mm](../../assets/models/calibration/retraction-dialog-04-to-15.jpg "Narrowed Direct-Drive retraction test range: 0.4–1.5 mm in 0.1 mm steps.")
+![Direct-drive retraction dialog set from 0.4 to 1.5 mm](../../assets/models/calibration/retraction-dialog-04-to-15.webp "Narrowed Direct-Drive retraction test range: 0.4–1.5 mm in 0.1 mm steps.")
 
-![Clean retraction tower with zero stringing after disabling Z-hop](../../assets/models/calibration/retraction-after-zhop.jpg "Result after setting Z-Hop to 0 mm: completely clean towers with zero stringing starting right at 0.4 mm.")
+![Clean retraction tower with zero stringing after disabling Z-hop](../../assets/models/calibration/retraction-after-zhop.webp "Result after setting Z-Hop to 0 mm: completely clean towers with zero stringing starting right at 0.4 mm.")
 
 https://youtu.be/ZqmnYj_xreo?t=254
 
@@ -179,7 +179,7 @@ The difference was immediate and total: **zero stringing from the very bottom of
 
 After dialing in flow, temperature, PA, and retraction, we ran a standard **Voron Design Cube** (`voron_design_cube_v8_0.2mm_PLA_Generic Klipper Printer_30m27s.gcode`, 150 layers) at **220 °C / 55 °C** (`5.1 mm³/s` flow) to confirm overall surface quality and thermal stability before moving on to resonance testing.
 
-![Mainsail dashboard showing the Voron Design Cube at 92% completion](../../assets/models/calibration/mainsail-voron-cube-print.png "Voron Design Cube at 92% (layer 134/150) holding a rock-steady 219.7 °C nozzle, 55.0 °C bed, and both BTT Eddy and EBB36 stable at 42.8 °C.")
+![Mainsail dashboard showing the Voron Design Cube at 92% completion](../../assets/models/calibration/mainsail-voron-cube-print.webp "Voron Design Cube at 92% (layer 134/150) holding a rock-steady 219.7 °C nozzle, 55.0 °C bed, and both BTT Eddy and EBB36 stable at 42.8 °C.")
 
 ---
 
@@ -201,9 +201,9 @@ With all calibration tests complete in OrcaSlicer, we mapped the verified values
 
 ### 2. Speed Profile Mapping (OrcaSlicer `@MyKlipper` → PrusaSlicer)
 
-![OrcaSlicer 0.20mm Standard @MyKlipper speed profile](../../assets/models/calibration/orcaslicer-speeds.jpg "Reference speed profile from OrcaSlicer (0.20mm Standard @MyKlipper).")
+![OrcaSlicer 0.20mm Standard @MyKlipper speed profile](../../assets/models/calibration/orcaslicer-speeds.webp "Reference speed profile from OrcaSlicer (0.20mm Standard @MyKlipper).")
 
-![PrusaSlicer speed settings before updating](../../assets/models/calibration/prusaslicer-speeds.jpg "Target speed settings screen in PrusaSlicer.")
+![PrusaSlicer speed settings before updating](../../assets/models/calibration/prusaslicer-speeds.webp "Target speed settings screen in PrusaSlicer.")
 
 Here is the exact top-to-bottom translation matching PrusaSlicer's UI order:
 
@@ -303,13 +303,13 @@ SHAPER_CALIBRATE
 
 The toolhead moves to the bed center (`X 125.00, Y 125.00, Z 20.00`) and sweeps through a range of frequencies, exciting the frame's natural resonances.
 
-![Mainsail dashboard during Klipper Input Shaper calibration](../../assets/models/calibration/mainsail-input-shaper-dashboard.png "TweetONE parked at X 125.00, Y 125.00, Z 20.00 while Klipper calculates Y-axis Input Shaper parameters. Both BTT Eddy (31.8 °C) and EBB36 (29.8 °C) are online.")
+![Mainsail dashboard during Klipper Input Shaper calibration](../../assets/models/calibration/mainsail-input-shaper-dashboard.webp "TweetONE parked at X 125.00, Y 125.00, Z 20.00 while Klipper calculates Y-axis Input Shaper parameters. Both BTT Eddy (31.8 °C) and EBB36 (29.8 °C) are online.")
 
 ### 5. Our TweetONE Calibration Results
 
 Once the sweep completed, Klipper logged both CSV datasets (`/tmp/calibration_data_x_20261230_092602.csv` and `/tmp/calibration_data_y_20261230_092602.csv`) and printed the recommended parameters directly in the Mainsail console:
 
-![Mainsail console output showing Klipper Input Shaper results for X and Y](../../assets/models/calibration/mainsail-input-shaper-console.png "Actual Klipper SHAPER_CALIBRATE output: X-axis mzv at 71.2 Hz, Y-axis 3hump_ei at 91.4 Hz (suggested max_accel <= 5500 mm/s²).")
+![Mainsail console output showing Klipper Input Shaper results for X and Y](../../assets/models/calibration/mainsail-input-shaper-console.webp "Actual Klipper SHAPER_CALIBRATE output: X-axis mzv at 71.2 Hz, Y-axis 3hump_ei at 91.4 Hz (suggested max_accel <= 5500 mm/s²).")
 
 | Axis | Recommended Shaper | Frequency | Damping Ratio | Suggested Max Accel |
 | :--- | :--- | :--- | :--- | :--- |

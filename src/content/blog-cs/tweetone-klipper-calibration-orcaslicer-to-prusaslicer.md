@@ -21,13 +21,13 @@ printSpecs:
   layerHeight: 0.20 mm
   infill: Nelze použít (kalibrační výtisky)
   supports: Bez podpor
-heroImage: ../../assets/models/calibration/pa-pattern-test.jpg
+heroImage: ../../assets/models/calibration/pa-pattern-test.webp
 gallery:
-  - ../../assets/models/calibration/pa-pattern-test.jpg
-  - ../../assets/models/calibration/temp-tower.jpg
-  - ../../assets/models/calibration/retraction-before-zhop.jpg
-  - ../../assets/models/calibration/retraction-after-zhop.jpg
-  - ../../assets/models/calibration/mainsail-input-shaper-console.png
+  - ../../assets/models/calibration/pa-pattern-test.webp
+  - ../../assets/models/calibration/temp-tower.webp
+  - ../../assets/models/calibration/retraction-before-zhop.webp
+  - ../../assets/models/calibration/retraction-after-zhop.webp
+  - ../../assets/models/calibration/mainsail-input-shaper-console.webp
 ---
 
 Při ladění vlastní CoreXY tiskárny s Klipperem, jako je naše **TweetONE**, záleží i na volbě sliceru. Pro každodenní přípravu tisku zůstává **PrusaSlicer** spolehlivým pracantem. Pro systematickou kalibraci filamentu má ale **OrcaSlicer** zásadní praktickou výhodu: vestavěné parametrické generátory kalibračních výtisků (vzory pro Pressure Advance, dvouprůchodové dlaždice pro průtok, teplotní a retrakční věže), které PrusaSlicer zatím nativně nenabízí.
@@ -60,7 +60,7 @@ Pressure Advance kompenzuje pružnost roztaveného filamentu v hotendu při rych
 
 Pomocí testu **PA Pattern** v OrcaSliceru (níže je rozsah `0.00` až `0.08`) jsme hodnotili ostrost a souvislost vzorů ve tvaru písmene V:
 
-![Kalibrační vzor Pressure Advance od 0.00 do 0.08](../../assets/models/calibration/pa-pattern-test.jpg "Test vzoru Pressure Advance (9.5 mm³/s, 3000 mm/s²). Horní čáry (0.00–0.02) se vyboulí; u spodních hrozí ztenčení ve vrcholu.")
+![Kalibrační vzor Pressure Advance od 0.00 do 0.08](../../assets/models/calibration/pa-pattern-test.webp "Test vzoru Pressure Advance (9.5 mm³/s, 3000 mm/s²). Horní čáry (0.00–0.02) se vyboulí; u spodních hrozí ztenčení ve vrcholu.")
 
 ### Jak vzor správně vyhodnotit
 * **Příliš nízká hodnota (`0.00` – `0.02`):** Zřetelný přebytek materiálu (vyboulení nebo zaoblení) přímo ve vrcholu písmene V.
@@ -90,7 +90,7 @@ Hodnotu `0.055` můžete použít dvěma způsoby:
    SET_PRESSURE_ADVANCE ADVANCE=0.055
    ```
 
-![Startovací G-code PrusaSliceru s příkazem SET_PRESSURE_ADVANCE ADVANCE=0.055 na konci](../../assets/models/calibration/prusaslicer-start-gcode-pa.jpg "Přidání SET_PRESSURE_ADVANCE ADVANCE=0.055 na konec startovacího G-codu PrusaSliceru po protažení trysky.")
+![Startovací G-code PrusaSliceru s příkazem SET_PRESSURE_ADVANCE ADVANCE=0.055 na konci](../../assets/models/calibration/prusaslicer-start-gcode-pa.webp "Přidání SET_PRESSURE_ADVANCE ADVANCE=0.055 na konec startovacího G-codu PrusaSliceru po protažení trysky.")
 
 > **Tip:** Umístění příkazu do **Printer Settings → Custom G-code → Start G-code** jej použije globálně pro všechny filamenty. Pokud jej chcete omezit na konkrétní filament, vložte jej místo toho do **Filament Settings → Custom G-code → Start G-code**. Během tisku můžete nastavenou hodnotu ověřit příkazem `SET_PRESSURE_ADVANCE` (bez parametrů) v konzoli Mainsailu.
 
@@ -102,7 +102,7 @@ Poté jsme spustili test **Flow Rate** v OrcaSliceru (`flowrate_0_0.2mm_PLA_Gene
 
 https://youtu.be/ZqmnYj_xreo?t=10
 
-![Panel Mainsailu s tiskem testu průtoku z OrcaSliceru](../../assets/models/calibration/mainsail-flowrate-print.png "Panel Mainsailu s načtenou 34minutovou kalibrací průtoku (podložka 55 °C, BTT Eddy 40.5 °C, EBB36 38.3 °C).")
+![Panel Mainsailu s tiskem testu průtoku z OrcaSliceru](../../assets/models/calibration/mainsail-flowrate-print.webp "Panel Mainsailu s načtenou 34minutovou kalibrací průtoku (podložka 55 °C, BTT Eddy 40.5 °C, EBB36 38.3 °C).")
 
 Častou začátečnickou chybou je zapsat `-9` někam do souboru `printer.cfg` v Klipperu. **Průtok do Klipperu nezapisujte.** Hodnota `rotation_distance` v Klipperu slouží výhradně k mechanické kalibraci extruderu (provádí se jednou pro danou sestavu). Průtok je vlastností materiálu a patří do sliceru.
 
@@ -127,9 +127,9 @@ Pro nalezení nejvhodnějšího teplotního rozsahu tohoto PLA jsme vytiskli tep
 
 https://youtu.be/ZqmnYj_xreo?t=85
 
-![Panel Mainsailu při tisku teplotní věže na 230 C](../../assets/models/calibration/mainsail-temp-tower-print.png "Teplotní věž při 16 % (vrstva 40/250), tryska 230.3 °C, podložka 55.0 °C, průtok 3.4 mm³/s a rychlost 53 mm/s.")
+![Panel Mainsailu při tisku teplotní věže na 230 C](../../assets/models/calibration/mainsail-temp-tower-print.webp "Teplotní věž při 16 % (vrstva 40/250), tryska 230.3 °C, podložka 55.0 °C, průtok 3.4 mm³/s a rychlost 53 mm/s.")
 
-![Test teplotní věže od 230 C dole po 210 C nahoře](../../assets/models/calibration/temp-tower.jpg "Teplotní věž v rozsahu 210–230 °C. Převisy a přemostění vycházejí nejčistěji při 215–220 °C; při 225–230 °C se začínají prohýbat.")
+![Test teplotní věže od 230 C dole po 210 C nahoře](../../assets/models/calibration/temp-tower.webp "Teplotní věž v rozsahu 210–230 °C. Převisy a přemostění vycházejí nejčistěji při 215–220 °C; při 225–230 °C se začínají prohýbat.")
 
 ### Vizuální a mechanické vyhodnocení
 * **225 °C – 230 °C (dole):** Spodní strany přemostění se začínají prohýbat a špičky levých převisů se kvůli přehřívání mírně zvedají.
@@ -149,9 +149,9 @@ https://youtu.be/ZqmnYj_xreo?t=85
 
 Tato část byla během kalibrace nejpoučnější. Retrakční test byl původně nastaven od **`0 mm` do `4.0 mm`** (krok `0.1 mm`) – tedy v rozsahu mnohem vhodnějším pro Bowden než pro přímý extruder.
 
-![Původní dialog retrakce v OrcaSliceru nastavený od 0 do 4 mm](../../assets/models/calibration/retraction-dialog-0-to-4.jpg "Původní rozsah testu 0–4 mm (krok 0.1 mm) je pro přímý extruder příliš vysoký.")
+![Původní dialog retrakce v OrcaSliceru nastavený od 0 do 4 mm](../../assets/models/calibration/retraction-dialog-0-to-4.webp "Původní rozsah testu 0–4 mm (krok 0.1 mm) je pro přímý extruder příliš vysoký.")
 
-![Retrakční věž s rovnoměrným jemným vlákněním po celé výšce](../../assets/models/calibration/retraction-before-zhop.jpg "Jemné pavučinové vláknění přetrvávalo v celém rozsahu 0–4 mm, takže samotná délka retrakce nebyla hlavní příčinou.")
+![Retrakční věž s rovnoměrným jemným vlákněním po celé výšce](../../assets/models/calibration/retraction-before-zhop.webp "Jemné pavučinové vláknění přetrvávalo v celém rozsahu 0–4 mm, takže samotná délka retrakce nebyla hlavní příčinou.")
 
 I při téměř `4.0 mm` pokrývalo obě věže rovnoměrné jemné vláknění. Když další zvyšování retrakce nepomáhá, **přestaňte ji zvyšovat** (nad přibližně `1.5 mm` u hotendu s přímým extruderem hrozí zatažení roztaveného plastu do studené části a ucpání). Místo toho zkontrolujte tři skutečné možné příčiny:
 
@@ -161,15 +161,15 @@ I při téměř `4.0 mm` pokrývalo obě věže rovnoměrné jemné vláknění.
 
 Kontrola **Printer settings → Extruder 1 → Z-Hop** v OrcaSliceru okamžitě odhalila hlavního podezřelého: **výška Z-hopu byla nastavena na `0.4 mm` s typem `Slope` (Sklon).**
 
-![Nastavení Z-hopu v OrcaSliceru s výškou 0.4 mm a typem Slope](../../assets/models/calibration/orcaslicer-zhop-settings.jpg "Z-hop byl aktivní s výškou 0.4 mm (Slope) a při každém přejezdu mezi věžemi vytahoval tenká vlákna.")
+![Nastavení Z-hopu v OrcaSliceru s výškou 0.4 mm a typem Slope](../../assets/models/calibration/orcaslicer-zhop-settings.webp "Z-hop byl aktivní s výškou 0.4 mm (Slope) a při každém přejezdu mezi věžemi vytahoval tenká vlákna.")
 
 ### Řešení
 1. Nastavit **výšku Z-hopu** na **`0 mm`** (vypnuto).
 2. Zúžit rozsah testu pro přímý extruder na **`0.4 mm` – `1.5 mm`** (krok `0.1 mm`).
 
-![Dialog retrakce pro přímý extruder nastavený od 0.4 do 1.5 mm](../../assets/models/calibration/retraction-dialog-04-to-15.jpg "Zúžený rozsah retrakčního testu pro přímý extruder: 0.4–1.5 mm po krocích 0.1 mm.")
+![Dialog retrakce pro přímý extruder nastavený od 0.4 do 1.5 mm](../../assets/models/calibration/retraction-dialog-04-to-15.webp "Zúžený rozsah retrakčního testu pro přímý extruder: 0.4–1.5 mm po krocích 0.1 mm.")
 
-![Čistá retrakční věž bez vláknění po vypnutí Z-hopu](../../assets/models/calibration/retraction-after-zhop.jpg "Výsledek po nastavení Z-hopu na 0 mm: zcela čisté věže bez vláknění už od hodnoty 0.4 mm.")
+![Čistá retrakční věž bez vláknění po vypnutí Z-hopu](../../assets/models/calibration/retraction-after-zhop.webp "Výsledek po nastavení Z-hopu na 0 mm: zcela čisté věže bez vláknění už od hodnoty 0.4 mm.")
 
 https://youtu.be/ZqmnYj_xreo?t=254
 
@@ -179,7 +179,7 @@ Rozdíl byl okamžitý a úplný: **žádné vláknění už od samého spodku v
 
 Po vyladění průtoku, teploty, PA a retrakce jsme vytiskli standardní **Voron Design Cube** (`voron_design_cube_v8_0.2mm_PLA_Generic Klipper Printer_30m27s.gcode`, 150 vrstev) při **220 °C / 55 °C** (průtok `5.1 mm³/s`), abychom před testováním rezonancí ověřili celkovou kvalitu povrchu a teplotní stabilitu.
 
-![Panel Mainsailu s tiskem Voron Design Cube dokončeným z 92 %](../../assets/models/calibration/mainsail-voron-cube-print.png "Voron Design Cube při 92 % (vrstva 134/150), stabilní teplota trysky 219.7 °C a podložky 55.0 °C; BTT Eddy i EBB36 mají stabilních 42.8 °C.")
+![Panel Mainsailu s tiskem Voron Design Cube dokončeným z 92 %](../../assets/models/calibration/mainsail-voron-cube-print.webp "Voron Design Cube při 92 % (vrstva 134/150), stabilní teplota trysky 219.7 °C a podložky 55.0 °C; BTT Eddy i EBB36 mají stabilních 42.8 °C.")
 
 ---
 
@@ -201,9 +201,9 @@ Po dokončení všech kalibračních testů v OrcaSliceru jsme ověřené hodnot
 
 ### 2. Převod rychlostního profilu (OrcaSlicer `@MyKlipper` → PrusaSlicer)
 
-![Rychlostní profil OrcaSliceru 0.20mm Standard @MyKlipper](../../assets/models/calibration/orcaslicer-speeds.jpg "Referenční rychlostní profil OrcaSliceru (0.20mm Standard @MyKlipper).")
+![Rychlostní profil OrcaSliceru 0.20mm Standard @MyKlipper](../../assets/models/calibration/orcaslicer-speeds.webp "Referenční rychlostní profil OrcaSliceru (0.20mm Standard @MyKlipper).")
 
-![Nastavení rychlostí v PrusaSliceru před úpravou](../../assets/models/calibration/prusaslicer-speeds.jpg "Cílová obrazovka nastavení rychlostí v PrusaSliceru.")
+![Nastavení rychlostí v PrusaSliceru před úpravou](../../assets/models/calibration/prusaslicer-speeds.webp "Cílová obrazovka nastavení rychlostí v PrusaSliceru.")
 
 Zde je přesný převod shora dolů podle pořadí položek v PrusaSliceru:
 
@@ -303,13 +303,13 @@ SHAPER_CALIBRATE
 
 Tisková hlava se přesune do středu podložky (`X 125.00, Y 125.00, Z 20.00`) a projde rozsahem frekvencí, čímž vybudí vlastní rezonance rámu.
 
-![Panel Mainsailu během kalibrace Input Shaperu v Klipperu](../../assets/models/calibration/mainsail-input-shaper-dashboard.png "TweetONE stojí na X 125.00, Y 125.00, Z 20.00, zatímco Klipper počítá parametry Input Shaperu pro osu Y. BTT Eddy (31.8 °C) i EBB36 (29.8 °C) jsou připojené.")
+![Panel Mainsailu během kalibrace Input Shaperu v Klipperu](../../assets/models/calibration/mainsail-input-shaper-dashboard.webp "TweetONE stojí na X 125.00, Y 125.00, Z 20.00, zatímco Klipper počítá parametry Input Shaperu pro osu Y. BTT Eddy (31.8 °C) i EBB36 (29.8 °C) jsou připojené.")
 
 ### 5. Výsledky kalibrace naší TweetONE
 
 Po dokončení měření Klipper zaznamenal obě datové sady CSV (`/tmp/calibration_data_x_20261230_092602.csv` a `/tmp/calibration_data_y_20261230_092602.csv`) a doporučené parametry vypsal přímo do konzole Mainsailu:
 
-![Výstup konzole Mainsailu s výsledky Input Shaperu pro osy X a Y](../../assets/models/calibration/mainsail-input-shaper-console.png "Skutečný výstup Klipperu SHAPER_CALIBRATE: osa X mzv na 71.2 Hz, osa Y 3hump_ei na 91.4 Hz (doporučené max_accel <= 5500 mm/s²).")
+![Výstup konzole Mainsailu s výsledky Input Shaperu pro osy X a Y](../../assets/models/calibration/mainsail-input-shaper-console.webp "Skutečný výstup Klipperu SHAPER_CALIBRATE: osa X mzv na 71.2 Hz, osa Y 3hump_ei na 91.4 Hz (doporučené max_accel <= 5500 mm/s²).")
 
 | Osa | Doporučený shaper | Frekvence | Poměr tlumení | Doporučené max. zrychlení |
 | :--- | :--- | :--- | :--- | :--- |
