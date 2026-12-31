@@ -13,7 +13,7 @@ tags:
   - insertguide
 category: projects
 author: Václav
-galleryFolder: models/heat-set-inserts
+heroImage: ../../assets/models/heat-set-inserts/heat-set-inserts.webp
 ---
 *https://insertguide.com/*
 
