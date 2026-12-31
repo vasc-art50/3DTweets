@@ -2,7 +2,7 @@
 title: "AI tools for 3D design: a guide to snap fits, generators, and our path at 3DTweets"
 description: "An in-depth look at single-purpose FDM calculators and AI generators. A complete map of BuildCAD AI, technical resources for snap-fit joints, and a comparison with our approach at 3DTweets."
 pubDate: 2026-12-30
-draft: true
+draft: false
 unlisted: false
 tags:
   - 3d-printing
@@ -13,10 +13,9 @@ tags:
   - buildcad
 category: projects
 author: Václav
-galleryFolder: models/snap-fit
+heroImage: ../../assets/models/snap-fit/snap-fit.webp
 ---
-
-> **[TODO: HERO IMAGE]** Target file: `../../assets/models/snap-fit/hero-enclosure-clip.webp`.
+*https://buildcad.ai/*
 
 When we launched the [heat-set insert hole assistant](/tools/heat-set-inserts/) and, shortly afterward, the [snap-on pipe clip configurator](/tools/pipe-clips/) on [3DTweets – Tools](/tools/), a natural question followed: **what next?** The next logical step for anyone printing electronics enclosures or cable covers is **snap-fit joints**.
 

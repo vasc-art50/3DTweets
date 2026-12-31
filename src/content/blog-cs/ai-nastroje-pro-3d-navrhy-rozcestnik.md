@@ -2,7 +2,7 @@
 title: "AI nástroje pro 3D návrhy: rozcestník zácvaků, generátorů a naše cesta na 3DTweets"
 description: "Hloubková sonda do světa jednoúčelových FDM kalkulaček a AI generátorů. Kompletní mapa BuildCAD AI, technické zdroje pro snap-fit spoje a srovnání s naším přístupem na 3DTweets."
 pubDate: 2026-12-30
-draft: true
+draft: false
 unlisted: false
 tags:
   - 3d-printing
@@ -13,10 +13,10 @@ tags:
   - buildcad
 category: projects
 author: Václav
-galleryFolder: models/snap-fit
+heroImage: ../../assets/models/snap-fit/snap-fit.webp
 ---
+*https://buildcad.ai/*
 
-> **[TODO: HERO OBRÁZEK]** Cílový soubor: `../../assets/models/snap-fit/hero-enclosure-clip.webp`.
 
 Když jsme na [3DTweets – Nástroje](/cs/tools/) spustili [asistenta pro otvory závitových vložek](/cs/tools/heat-set-inserts/) a vzápětí [konfigurátor nacvakávacích klipů na trubky](/cs/tools/pipe-clips/), přirozeně přišla otázka: **co dál?** Dalším logickým krokem pro každého, kdo tiskne krabičky na elektroniku nebo kryty kabeláže, jsou **zácvaky (snap-fit spoje)**.
 
