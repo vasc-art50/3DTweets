@@ -24,7 +24,7 @@ gallery:
 
 Kdo někdy stavěl vlastní 3D tiskárnu, ten ví, že cesta od prvního pohybu os k naprosto spolehlivým výtiskům málokdy bývá přímočará. Na projektu **TweetONE** jsme si v posledních týdnech dali neplánovanou pauzu – ale jak už to tak bývá, každá překážka nás nakonec posunula k robustnějšímu řešení.
 
-https://youtu.be/mq3XzaBGBEs
+https://youtu.be/y5p1sAorj80
 
 ## Krizový moment: Když odejde napájecí zdroj
 

@@ -24,7 +24,7 @@ gallery:
 
 Anyone who has ever built a custom 3D printer knows that the road from the first axis movement to rock-solid, repeatable prints is rarely a straight line. Over the past few weeks, the **TweetONE** project hit an unexpected detour—but as it usually goes in the workshop, the setback pushed us toward a much sturdier setup.
 
-https://youtu.be/mq3XzaBGBEs
+https://youtu.be/y5p1sAorj80
 
 ## The Detour: When a Power Supply Gives Up
 

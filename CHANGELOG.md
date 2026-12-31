@@ -16,12 +16,17 @@ per-workflow `GITHUB_RUN_NUMBER`, which the site does not currently display.
 
 ### Added
 
+- Czech translation of the TweetONE calibration guide, including Input Shaper results.
+- TweetONE calibration guide covering OrcaSlicer tests, PrusaSlicer settings, and Klipper Input Shaper calibration with an integrated accelerometer.
+- Three bilingual articles on AI design tools, engineering trade-offs, and heat-set inserts, with placeholders for planned images.
 - Reusable, theme-aware CAD workbench layout, localized labels, and lifecycle-safe UI helper for future tools.
 - Automatic merging of Release Please pull requests.
 - Bilingual snap-on pipe and rod clip configurator with browser-side CAD export, strain checks, and interactive 3D preview.
 
 ### Changed
 
+- Linked the TweetONE calibration guide to the matching video chapters in English and Czech.
+- Expanded the TweetONE calibration guide with Mainsail screenshots and measured Input Shaper results.
 - Put tube parameters above the action ribbon and replaced diameter preset pills with a native, unit-aware select synchronized with the slider.
 - Polished pipe-clip parameter typography and mobile ViewCube sizing, and shortened the reference pipe to twice the clip width.
 - Placed pipe and mounting controls in dedicated workbench panels and moved the orientation note to the methodology.
@@ -37,6 +42,7 @@ per-workflow `GITHUB_RUN_NUMBER`, which the site does not currently display.
 
 ### Fixed
 
+- Wrapped text in all Markdown table columns to prevent unnecessary horizontal scrolling.
 - Aligned the reference pipe with the print bed and made selected ViewCube faces opaque.
 - Made the CAD workbench default to bottom-docked metrics on tablets, allow vertical touch scrolling over the mobile preview, improve selected-control contrast, and preserve SPA history when synchronizing its URL.
 - Corrected broken image references in the bilingual TweetONE 2-hour print article and normalized soap-dish post author metadata to the registered Václav profile.

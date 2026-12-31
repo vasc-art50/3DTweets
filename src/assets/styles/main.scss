@@ -3126,7 +3126,9 @@ body.aw-lightbox-open {
 .aw-markdown-body table,
 .content .aw-markdown-body table {
   width: 100%;
+  max-width: 100%;
   margin: 1.75rem 0;
+  table-layout: auto;
   border-collapse: collapse;
   text-align: left;
   color: var(--aw-text);
@@ -3134,6 +3136,7 @@ body.aw-lightbox-open {
 
 .aw-markdown-body .article-table-wrapper {
   width: 100%;
+  max-width: 100%;
   margin: 1.75rem 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -3155,6 +3158,9 @@ body.aw-lightbox-open {
 .aw-markdown-body table td {
   padding: 0.55rem 0.75rem;
   border-bottom: 1px solid var(--aw-border);
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
   vertical-align: top;
 }
 
@@ -3162,19 +3168,6 @@ body.aw-lightbox-open {
   border-bottom: 2px solid var(--aw-border);
   color: var(--aw-text);
   background-color: var(--aw-ink-soft);
-}
-
-.aw-markdown-body table th {
-  white-space: normal;
-}
-
-.aw-markdown-body table td:first-child,
-.aw-markdown-body table td:nth-child(2):not(:last-child) {
-  white-space: nowrap;
-}
-
-.aw-markdown-body table td:last-child:not(:first-child) {
-  white-space: normal;
 }
 
 .aw-markdown-body table tbody tr:last-child td {
