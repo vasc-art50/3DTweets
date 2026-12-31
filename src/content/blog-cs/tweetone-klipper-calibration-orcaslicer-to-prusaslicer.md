@@ -14,7 +14,7 @@ tags:
   - tweetone
   - input-shaper
   - accelerometer
-category: projects
+category: TweetONE
 author: Frank
 printSpecs:
   material: PLA (kalibrace přímého extruderu)
